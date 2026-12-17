@@ -1,12 +1,9 @@
-Open Shelf 1.0.1
+Open Shelf 1.0.2
 
-- English and Turkish interface with a language setting; clearer, more polished wording throughout.
-- Rounded floating navigation bar, a library header that shrinks as you scroll, and an add button that opens into a card.
-- Reading: previous and next chapter buttons, pages left in the chapter, and a "return to where you were" chip after jumps.
-- New read-only mode that turns off highlights, notes and bookmark editing.
-- Simpler stats screen that only tracks your reading.
-- Catalogs: removed sources that now require a sign-in or have closed; added Project Gutenberg's most popular and newest lists; clear messages when a catalog is locked or gone.
-- Faster library and smoother saving of reading position.
-- Security: stricter checks on shared files, downloads (HTTPS only, size limits) and imported archives.
+- Floating tab buttons with nothing behind them, so the page keeps flowing underneath.
+- Select several books with a long press to change their status, favorite them, add them to a collection or remove them together.
+- Reading progress bar and a "Finished" check under every book.
+- Catalogs can be removed; Project Gutenberg is listed once, with its own sections inside.
+- Day names and dates now follow the language chosen in the app.
 
 Requires Android 8.0 or later.

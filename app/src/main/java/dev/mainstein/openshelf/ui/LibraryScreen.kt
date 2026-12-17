@@ -56,6 +56,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -92,6 +94,12 @@ fun LibraryScreen(host: MainActivity) {
     var sheetBook by remember { mutableStateOf<Book?>(null) }
     var adding by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf(setOf<String>()) }
+    val selecting = selected.isNotEmpty()
+    var bulkMenu by remember { mutableStateOf<String?>(null) }
+    var confirmBulkDelete by remember { mutableStateOf(false) }
+    BackHandler(selecting) { selected = emptySet() }
+    fun toggle(id: String) { selected = if (id in selected) selected - id else selected + id }
 
     val books = remember(library) { library.books.filter { !it.deleted } }
     val collections = remember(library) { library.collections.filter { !it.deleted }.sortedBy { it.name.lowercase() } }
@@ -122,8 +130,42 @@ fun LibraryScreen(host: MainActivity) {
     Box(Modifier.fillMaxSize()) {
       Column(Modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection)) {
         LargeTopAppBar(
-            title = { Text(S.library, maxLines = 1) },
+            title = { Text(if (selecting) S.selectedCount(selected.size) else S.library, maxLines = 1) },
+            navigationIcon = { if (selecting) IconButton({ selected = emptySet() }) { Icon(Icons.Close, S.close) } },
             actions = {
+              if (selecting) {
+                val chosen = books.filter { it.id in selected }
+                IconButton({ selected = if (selected.size == shown.size) emptySet() else shown.map { it.id }.toSet() }) { Icon(Icons.Check, S.selectAll) }
+                IconButton({
+                    val fav = !chosen.all { it.favorite }
+                    chosen.forEach { b -> store.updateBook(b.id) { it.copy(favorite = fav) } }
+                }) { Icon(if (chosen.all { it.favorite }) Icons.StarFilled else Icons.Star, S.favorites) }
+                Box {
+                    IconButton({ bulkMenu = "status" }) { Icon(Icons.Book, S.setStatus) }
+                    DropdownMenu(bulkMenu == "status", { bulkMenu = null }) {
+                        listOf(Book.STATUS_READING to S.reading, Book.STATUS_LATER to S.later, Book.STATUS_FINISHED to S.finished).forEach { (k, l) ->
+                            DropdownMenuItem({ Text(l) }, {
+                                chosen.forEach { b -> store.updateBook(b.id) { it.copy(status = k, finishedAt = if (k == Book.STATUS_FINISHED) Store.now() else it.finishedAt) } }
+                                bulkMenu = null
+                            })
+                        }
+                    }
+                }
+                if (collections.isNotEmpty()) Box {
+                    IconButton({ bulkMenu = "collection" }) { Icon(Icons.Collection, S.addToCollection) }
+                    DropdownMenu(bulkMenu == "collection", { bulkMenu = null }) {
+                        collections.forEach { c ->
+                            val all = chosen.all { c.id in it.collections }
+                            DropdownMenuItem({ Text(c.name) }, {
+                                chosen.forEach { b -> store.updateBook(b.id) { it.copy(collections = if (all) it.collections - c.id else it.collections + c.id) } }
+                                bulkMenu = null
+                            }, trailingIcon = { if (all) Icon(Icons.Check, null) })
+                        }
+                    }
+                }
+                IconButton({ confirmBulkDelete = true }) { Icon(Icons.Trash, S.remove) }
+                if (selected.size == 1) IconButton({ sheetBook = chosen.firstOrNull(); selected = emptySet() }) { Icon(Icons.More, S.more) }
+              } else {
                 if (app.sync.enabled) {
                     Icon(if (syncing) Icons.Sync else Icons.Cloud, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(4.dp))
@@ -142,6 +184,7 @@ fun LibraryScreen(host: MainActivity) {
                         }, leadingIcon = { Icon(if (grid) Icons.Rows else Icons.Grid, null) })
                     }
                 }
+              }
             },
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = MaterialTheme.colorScheme.background,
@@ -151,7 +194,7 @@ fun LibraryScreen(host: MainActivity) {
         )
         LazyVerticalGrid(
             columns = if (grid) GridCells.Adaptive(108.dp) else GridCells.Fixed(1),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp + LocalNavPad.current),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalArrangement = Arrangement.spacedBy(if (grid) 18.dp else 4.dp),
             modifier = Modifier.fillMaxSize(),
@@ -196,13 +239,21 @@ fun LibraryScreen(host: MainActivity) {
                 }
                 item(key = b.id) {
                     val local = b.id in localIds
-                    if (grid) BookTile(b, local, { host.open(b.id) }, { sheetBook = b })
-                    else BookRow(b, local, { host.open(b.id) }, { sheetBook = b })
+                    val open = { if (selecting) toggle(b.id) else host.open(b.id) }
+                    if (grid) BookTile(b, local, b.id in selected, open, { toggle(b.id) })
+                    else BookRow(b, local, b.id in selected, open, { toggle(b.id) }, { sheetBook = b })
                 }
             }
         }
       }
-        AddMenu(adding, { adding = it }, host)
+        if (!selecting) AddMenu(adding, { adding = it }, host)
+        if (confirmBulkDelete) AlertDialog(
+            onDismissRequest = { confirmBulkDelete = false },
+            title = { Text(S.removeBooksQ(selected.size)) },
+            text = { Text(if (app.sync.enabled) S.removeBookSyncNote else S.removeBookNote) },
+            confirmButton = { TextButton({ selected.forEach { store.deleteBook(it) }; selected = emptySet(); confirmBulkDelete = false }) { Text(S.remove) } },
+            dismissButton = { TextButton({ confirmBulkDelete = false }) { Text(S.cancel) } },
+        )
     }
 
     sheetBook?.let { b -> BookSheet(host, library.books.firstOrNull { it.id == b.id } ?: b, collections) { sheetBook = null } }
@@ -239,16 +290,46 @@ fun Cover(book: Book, modifier: Modifier = Modifier) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BookTile(b: Book, local: Boolean, onOpen: () -> Unit, onMore: () -> Unit) {
-    Column(Modifier.combinedClickable(onClick = onOpen, onLongClick = onMore)) {
-        Box {
-            Cover(b, Modifier.fillMaxWidth().aspectRatio(2f / 3f).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(6.dp)))
+private fun BookTile(b: Book, local: Boolean, picked: Boolean, onOpen: () -> Unit, onLong: () -> Unit) {
+    val scale by androidx.compose.animation.core.animateFloatAsState(if (picked) 0.92f else 1f, label = "pick")
+    Column(Modifier.combinedClickable(onClick = onOpen, onLongClick = onLong)) {
+        Box(Modifier.graphicsLayer { scaleX = scale; scaleY = scale }) {
+            Cover(b, Modifier.fillMaxWidth().aspectRatio(2f / 3f).border(if (picked) 3.dp else 1.dp,
+                if (picked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(6.dp)))
             if (!local) Badge(Icons.CloudDown, Modifier.align(Alignment.TopEnd).padding(6.dp))
             if (b.favorite) Badge(Icons.StarFilled, Modifier.align(Alignment.TopStart).padding(6.dp))
+            if (picked) Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp)) {
+                Icon(Icons.Check, null, Modifier.padding(4.dp).size(16.dp), tint = MaterialTheme.colorScheme.onPrimary)
+            }
         }
         Spacer(Modifier.height(6.dp))
         Text(b.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 17.sp)
-        Text(progressLabel(b), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Spacer(Modifier.height(3.dp))
+        ProgressLine(b)
+    }
+}
+
+/** Under each book: a check when finished, a thin bar with the percentage while reading, otherwise the status. */
+@Composable
+private fun ProgressLine(b: Book, extra: String? = null) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        when {
+            b.status == Book.STATUS_FINISHED -> {
+                Icon(Icons.Check, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(4.dp))
+                Text(S.finished, fontSize = 11.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium, maxLines = 1)
+            }
+            b.progress > 0 -> {
+                LinearProgressIndicator({ b.progress.toFloat() }, Modifier.weight(1f, fill = extra == null).let { if (extra != null) it.width(64.dp) else it }
+                    .height(3.dp).clip(RoundedCornerShape(2.dp)),
+                    color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.outlineVariant, drawStopIndicator = {})
+                Spacer(Modifier.width(6.dp))
+                Text(progressLabel(b), fontSize = 11.sp, color = muted, maxLines = 1)
+            }
+            else -> Text(progressLabel(b), fontSize = 11.sp, color = muted, maxLines = 1)
+        }
+        if (extra != null) Text(" · $extra", fontSize = 11.sp, color = muted, maxLines = 1)
     }
 }
 
@@ -261,8 +342,10 @@ private fun Badge(icon: ImageVector, modifier: Modifier) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BookRow(b: Book, local: Boolean, onOpen: () -> Unit, onMore: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).combinedClickable(onClick = onOpen, onLongClick = onMore).padding(vertical = 8.dp),
+private fun BookRow(b: Book, local: Boolean, picked: Boolean, onOpen: () -> Unit, onLong: () -> Unit, onMore: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+        .background(if (picked) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent)
+        .combinedClickable(onClick = onOpen, onLongClick = onLong).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Cover(b, Modifier.width(48.dp).aspectRatio(2f / 3f))
         Spacer(Modifier.width(14.dp))
@@ -270,7 +353,8 @@ private fun BookRow(b: Book, local: Boolean, onOpen: () -> Unit, onMore: () -> U
             Text(b.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(listOf(b.author, b.series.takeIf { it.isNotBlank() }?.let { s -> b.seriesIndex?.let { "$s #${fmt(it)}" } ?: s }).filterNotNull().filter { it.isNotBlank() }.joinToString(" · "),
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(progressLabel(b) + " · " + b.format.uppercase(), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(2.dp))
+            ProgressLine(b, b.format.uppercase())
         }
         if (!local) Icon(Icons.CloudDown, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(18.dp))
         IconButton(onMore) { Icon(Icons.More, S.more) }
@@ -435,7 +519,7 @@ private fun BoxScope.AddMenu(open: Boolean, setOpen: (Boolean) -> Unit, host: Ma
     if (open) androidx.activity.compose.BackHandler { setOpen(false) }
     val corner by androidx.compose.animation.core.animateDpAsState(if (open) 28.dp else 18.dp, label = "corner")
     Surface(
-        modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
+        modifier = Modifier.align(Alignment.BottomEnd).padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 20.dp + LocalNavPad.current),
         shape = RoundedCornerShape(corner),
         color = if (open) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.primary,
         shadowElevation = 8.dp,

@@ -68,17 +68,28 @@ object Catalogs {
 
     private const val GUTENBERG_SEARCH = "https://www.gutenberg.org/ebooks/search.opds/?query={searchTerms}"
 
-    val defaults get() = listOf(
+    val defaults = listOf(
         Entry("Project Gutenberg", "https://www.gutenberg.org/ebooks.opds/", GUTENBERG_SEARCH),
-        Entry("Project Gutenberg · ${S.popular}", "https://www.gutenberg.org/ebooks/search.opds/?sort_order=downloads", GUTENBERG_SEARCH),
-        Entry("Project Gutenberg · ${S.newReleases}", "https://www.gutenberg.org/ebooks/search.opds/?sort_order=release_date", GUTENBERG_SEARCH),
     )
+
+    private fun hidden(c: android.content.Context) = c.getSharedPreferences("catalogs", 0).getStringSet("hidden", emptySet()).orEmpty()
+
+    /** Built-in catalogs the user has not removed, then their own. */
+    fun visible(c: android.content.Context): List<Entry> = defaults.filterNot { it.url in hidden(c) } + custom(c)
+
+    fun remove(c: android.content.Context, e: Entry) {
+        if (defaults.any { it.url == e.url }) {
+            val p = c.getSharedPreferences("catalogs", 0)
+            p.edit().putStringSet("hidden", hidden(c) + e.url).apply()
+        } else removeCustom(c, e.url)
+    }
 
     fun custom(c: android.content.Context): List<Entry> = c.getSharedPreferences("catalogs", 0).getStringSet("urls", emptySet()).orEmpty()
         .map { s -> s.split('\u0001').let { p -> Entry(p[0], p.getOrElse(1) { p[0] }) } }.sortedBy { it.name }
 
     fun addCustom(c: android.content.Context, name: String, url: String) {
         val p = c.getSharedPreferences("catalogs", 0)
+        if (defaults.any { it.url == url }) { p.edit().putStringSet("hidden", hidden(c) - url).apply(); return }
         p.edit().putStringSet("urls", p.getStringSet("urls", emptySet()).orEmpty() + "$name\u0001$url").apply()
     }
 
@@ -161,7 +172,8 @@ fun CatalogScreen(host: MainActivity) {
     var query by remember { mutableStateOf("") }
     var template by remember { mutableStateOf<String?>(null) }
     var adding by remember { mutableStateOf(false) }
-    var custom by remember { mutableStateOf(Catalogs.custom(host)) }
+    var custom by remember { mutableStateOf(Catalogs.visible(host)) }
+    var removing by remember { mutableStateOf<Catalogs.Entry?>(null) }
     val downloading = remember { mutableStateListOf<String>() }
 
     fun go(url: String, push: Boolean = true) {
@@ -202,9 +214,9 @@ fun CatalogScreen(host: MainActivity) {
         }
         Box(Modifier.fillMaxSize()) {
             if (stack.isEmpty()) {
-                LazyColumn(contentPadding = PaddingValues(16.dp)) {
+                LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + LocalNavPad.current)) {
                     item { Text(S.catalogIntro, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, modifier = Modifier.padding(bottom = 12.dp)) }
-                    items(Catalogs.defaults + custom) { e ->
+                    items(custom, key = { it.url }) { e ->
                         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { go(e.url) }.padding(vertical = 14.dp, horizontal = 4.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Globe, null, tint = MaterialTheme.colorScheme.primary)
@@ -213,14 +225,14 @@ fun CatalogScreen(host: MainActivity) {
                                 Text(e.name, style = MaterialTheme.typography.titleMedium)
                                 Text(e.url.removePrefix("https://"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
-                            if (e in custom) IconButton({ Catalogs.removeCustom(host, e.url); custom = Catalogs.custom(host) }) { Icon(Icons.Trash, S.remove) }
+                            IconButton({ removing = e }) { Icon(Icons.Trash, S.remove) }
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }
             } else feed?.let { f ->
                 val base = AbsoluteUrl(stack.last())
-                LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
+                LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp + LocalNavPad.current)) {
                     val nav = f.navigation + f.groups.flatMap { it.navigation }
                     items(nav) { l ->
                         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { go(l.url(base).toString()) }.padding(vertical = 14.dp, horizontal = 4.dp),
@@ -289,12 +301,20 @@ fun CatalogScreen(host: MainActivity) {
             },
             confirmButton = {
                 TextButton({
-                    if (url.startsWith("http")) { Catalogs.addCustom(host, name.ifBlank { url }, url.trim()); custom = Catalogs.custom(host) }
+                    if (url.startsWith("http")) { Catalogs.addCustom(host, name.ifBlank { url }, url.trim()); custom = Catalogs.visible(host) }
                     adding = false
                 }) { Text(S.add) }
             },
             dismissButton = { TextButton({ adding = false }) { Text(S.cancel) } },
         )
     }
-    LaunchedEffect(Unit) { }
+    removing?.let { e ->
+        AlertDialog(
+            onDismissRequest = { removing = null },
+            title = { Text(S.removeCatalogQ) },
+            text = { Text(S.removeCatalogNote(e.name)) },
+            confirmButton = { TextButton({ Catalogs.remove(host, e); custom = Catalogs.visible(host); removing = null }) { Text(S.remove) } },
+            dismissButton = { TextButton({ removing = null }) { Text(S.cancel) } },
+        )
+    }
 }

@@ -11,6 +11,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Icon
@@ -175,17 +179,19 @@ class MainActivity : ComponentActivity() {
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
                     snackbarHost = { SnackbarHost(snack) },
-                    bottomBar = {
-                        if (!wide) dev.mainstein.openshelf.ui.FloatingNav(tabs, tab) { tab = it }
-                    },
                 ) { pad ->
-                    Box(Modifier.padding(pad)) {
-                        when (tab) {
-                            0 -> LibraryScreen(this@MainActivity)
-                            1 -> CatalogScreen(this@MainActivity)
-                            2 -> StatsScreen()
-                            else -> SettingsScreen(this@MainActivity)
+                    val dir = androidx.compose.ui.platform.LocalLayoutDirection.current
+                    val navPad = pad.calculateBottomPadding() + if (wide) 0.dp else 82.dp
+                    Box(Modifier.fillMaxSize().padding(top = pad.calculateTopPadding(), start = pad.calculateStartPadding(dir), end = pad.calculateEndPadding(dir))) {
+                        androidx.compose.runtime.CompositionLocalProvider(dev.mainstein.openshelf.ui.LocalNavPad provides navPad) {
+                            when (tab) {
+                                0 -> LibraryScreen(this@MainActivity)
+                                1 -> CatalogScreen(this@MainActivity)
+                                2 -> StatsScreen()
+                                else -> SettingsScreen(this@MainActivity)
+                            }
                         }
+                        if (!wide) dev.mainstein.openshelf.ui.FloatingNav(tabs, tab, Modifier.align(Alignment.BottomCenter)) { tab = it }
                     }
                 }
             }

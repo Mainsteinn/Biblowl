@@ -4,6 +4,9 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -43,6 +46,13 @@ class ScreenshotTest {
         rule.onNodeWithContentDescription(S.addBooks).performClick()
         rule.mainClock.advanceTimeBy(1000)
         shot("add-menu")
+    }
+
+    @Test fun selection() {
+        rule.onNodeWithText("Moby-Dick").performTouchInput { longClick() }
+        rule.onNodeWithText("Frankenstein").performClick()
+        rule.mainClock.advanceTimeBy(600)
+        shot("selection")
     }
 
     @Test fun stats() {

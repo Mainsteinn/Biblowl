@@ -26,7 +26,7 @@
 | | |
 |---|---|
 | **Every popular format** | EPUB, PDF, DjVu, CBZ and CBR open directly. MOBI, AZW3, FB2, DOCX, RTF, TXT and HTML become clean EPUBs when added. |
-| **Your shelf** | Covers for every book, series, authors, collections, favorites and reading status. Grid or list. |
+| **Your shelf** | Covers for every book with reading progress, series, authors, collections, favorites and reading status. Select several books to edit them together. Grid or list. |
 | **Reading your way** | Literata and other fonts, size, spacing, margins, justification, publisher styles, hyphenation. Light, sepia, dark and true black themes. Pages or scrolling, two pages on tablets and foldables. |
 | **Notes that last** | Highlight, underline or strike in five colours, add notes and bookmarks, search the book, export everything to Markdown or text. |
 | **Your language** | English and Turkish interface, following the device or chosen in settings. |
@@ -40,6 +40,7 @@
 ## Screenshots
 
 <p align="center">
+  <img src="docs/screenshots/selection.webp" width="200" alt="Selecting several books">
   <img src="docs/screenshots/add-menu.webp" width="200" alt="Adding books">
   <img src="docs/screenshots/stats.webp" width="200" alt="Reading stats">
   <img src="docs/screenshots/settings.webp" width="200" alt="Settings">

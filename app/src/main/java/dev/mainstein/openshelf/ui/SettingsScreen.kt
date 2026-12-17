@@ -50,7 +50,7 @@ fun SettingsScreen(host: MainActivity) {
     val syncing by app.sync.running.collectAsStateWithLifecycle()
     var folders by remember { mutableStateOf(Folders.list(host)) }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp + LocalNavPad.current),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(S.settings, style = MaterialTheme.typography.headlineMedium)
 

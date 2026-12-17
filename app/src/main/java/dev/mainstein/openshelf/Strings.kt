@@ -88,8 +88,13 @@ open class Strings {
     open val catalogLocked = "This catalog requires a sign-in and cannot be opened here."
     open val catalogMissing = "This catalog is no longer available at this address."
     open val catalogServer = "The catalog server is not responding. Try again later."
-    open val popular = "Most popular"
-    open val newReleases = "New releases"
+    open fun selectedCount(n: Int) = "$n selected"
+    open val selectAll = "Select all"
+    open val setStatus = "Set status"
+    open val addToCollection = "Add to collection"
+    open fun removeBooksQ(n: Int) = if (n == 1) "Remove this book?" else "Remove $n books?"
+    open val removeCatalogQ = "Remove this catalog?"
+    open fun removeCatalogNote(name: String) = "$name will no longer appear in your list. You can add it again at any time with its address."
     open val back = "Back"
     open val addCatalog = "Add catalog"
     open val searchCatalog = "Search this catalog"
@@ -286,8 +291,13 @@ object Turkish : Strings() {
     override val catalogLocked = "Bu katalog üyelik girişi istiyor; burada açılamıyor."
     override val catalogMissing = "Bu katalog artık bu adreste yayında değil."
     override val catalogServer = "Katalog sunucusu yanıt vermiyor. Daha sonra yeniden dene."
-    override val popular = "En popüler"
-    override val newReleases = "Yeni eklenenler"
+    override fun selectedCount(n: Int) = "$n seçildi"
+    override val selectAll = "Tümünü seç"
+    override val setStatus = "Durumu değiştir"
+    override val addToCollection = "Koleksiyona ekle"
+    override fun removeBooksQ(n: Int) = if (n == 1) "Bu kitap kaldırılsın mı?" else "$n kitap kaldırılsın mı?"
+    override val removeCatalogQ = "Katalog kaldırılsın mı?"
+    override fun removeCatalogNote(name: String) = "$name listende artık görünmeyecek. Adresiyle istediğin zaman yeniden ekleyebilirsin."
     override val back = "Geri"
     override val addCatalog = "Katalog ekle"
     override val searchCatalog = "Bu katalogda ara"
@@ -401,6 +411,7 @@ object Turkish : Strings() {
 
 object Lang {
     private val english = Strings()
+    private val systemLocale: Locale = Locale.getDefault()
     var current: Strings = pick("system")
         private set
 
@@ -413,6 +424,8 @@ object Lang {
     /** Returns true when the language changed. */
     fun apply(setting: String): Boolean {
         val next = pick(setting)
+        // Dates and day names follow the chosen interface language.
+        Locale.setDefault(when (setting) { "tr" -> Locale.forLanguageTag("tr-TR"); "en" -> if (systemLocale.language == "en") systemLocale else Locale.US; else -> systemLocale })
         if (next === current) return false
         current = next
         return true

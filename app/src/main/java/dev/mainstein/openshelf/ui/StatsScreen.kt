@@ -72,7 +72,7 @@ fun StatsScreen() {
     val pagesTotal = stats.pages.values.sum()
     val yearMin = days.filterKeys { it.year == year }.values.sum() / 60
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp + LocalNavPad.current),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(S.stats, style = MaterialTheme.typography.headlineMedium)
         Card {
