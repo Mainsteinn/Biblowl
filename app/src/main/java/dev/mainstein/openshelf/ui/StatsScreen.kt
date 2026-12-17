@@ -59,7 +59,6 @@ object StatsMath {
 fun StatsScreen() {
     val store = App.get(LocalContext.current).store
     val stats by store.stats.collectAsStateWithLifecycle()
-    val settings by store.settings.collectAsStateWithLifecycle()
     val library by store.library.collectAsStateWithLifecycle()
     val days = StatsMath.perDay(stats)
     val today = LocalDate.now()
@@ -80,18 +79,15 @@ fun StatsScreen() {
             Text(S.today, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.Bottom) {
                 Text("$todayMin", style = MaterialTheme.typography.displaySmall)
-                Text(" / ${settings.dailyGoalMinutes} ${S.minutesShort}", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp))
-                Spacer(Modifier.weight(1f))
-                Stepper(settings.dailyGoalMinutes, 5, 5..240) { v -> store.updateSettings { it.copy(dailyGoalMinutes = v) } }
+                Text(" ${S.minutesShort}", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp))
             }
-            Bar(todayMin / settings.dailyGoalMinutes.toFloat().coerceAtLeast(1f))
             Spacer(Modifier.height(6.dp))
             Text(S.streak(StatsMath.streak(days)), fontSize = 14.sp)
         }
         Card {
             Text(S.lastSevenDays, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth().height(120.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+            Row(Modifier.fillMaxWidth().height(140.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
                 for (d in week) {
                     val v = days[d] ?: 0
                     Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
@@ -104,20 +100,13 @@ fun StatsScreen() {
                 }
             }
         }
-        Card {
-            Text(S.yearlyGoal(year), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text("${finished.size}", style = MaterialTheme.typography.displaySmall)
-                Text(" / ${settings.yearlyGoal} ${S.booksWord}", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp))
-                Spacer(Modifier.weight(1f))
-                Stepper(settings.yearlyGoal, 1, 1..365) { v -> store.updateSettings { it.copy(yearlyGoal = v) } }
-            }
-            Bar(finished.size / settings.yearlyGoal.toFloat().coerceAtLeast(1f))
-        }
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Tile(Modifier.weight(1f), "%.1f".format(totalHours), S.hoursTotal)
             Tile(Modifier.weight(1f), "${yearMin / 60}", S.hoursThisYear(year))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Tile(Modifier.weight(1f), "$pagesTotal", S.pagesTurned)
+            Tile(Modifier.weight(1f), "${finished.size}", S.finishedThisYear)
         }
         if (finished.isNotEmpty()) Card {
             Text(S.finishedThisYear, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -138,17 +127,5 @@ private fun Tile(modifier: Modifier, value: String, label: String) {
         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp)).padding(14.dp)) {
         Text(value, style = MaterialTheme.typography.headlineSmall)
         Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 15.sp)
-    }
-}
-
-@Composable
-private fun Bar(f: Float) = LinearProgressIndicator({ f.coerceIn(0f, 1f) }, Modifier.fillMaxWidth().padding(top = 8.dp).height(6.dp).clip(RoundedCornerShape(3.dp)),
-    color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.outlineVariant, drawStopIndicator = {})
-
-@Composable
-fun Stepper(value: Int, step: Int, range: IntRange, onChange: (Int) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton({ onChange((value - step).coerceIn(range)) }) { Text("−", fontSize = 20.sp, fontWeight = FontWeight.Medium) }
-        IconButton({ onChange((value + step).coerceIn(range)) }) { Icon(Icons.Plus, null) }
     }
 }

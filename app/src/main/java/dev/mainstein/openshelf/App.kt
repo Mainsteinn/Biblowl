@@ -15,6 +15,7 @@ class App : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        Lang.apply(store.settings.value.language)
         store.onChange = { if (sync.enabled) Sync.schedule(this) }
         if (sync.enabled) Sync.schedulePeriodic(this)
     }

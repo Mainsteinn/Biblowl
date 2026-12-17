@@ -103,6 +103,7 @@ class ReaderUi {
     var remote by mutableStateOf<Position?>(null)
     var brightnessHint by mutableStateOf<Float?>(null)
     var message by mutableStateOf<String?>(null)
+    var back by mutableStateOf<Locator?>(null)
 }
 
 class ReaderModel(app: Application) : AndroidViewModel(app) {
@@ -318,12 +319,17 @@ class ReaderActivity : AppCompatActivity() {
         }
     }
 
-    private fun savePosition(loc: Locator) {
+    private var savedProgress = -1.0
+
+    private fun savePosition(loc: Locator, force: Boolean = false) {
         val progress = progressOf(loc)
         val now = Store.now()
         store.updateState(book.id) {
             it.copy(position = Position(loc.toJSON().toString(), progress, loc.title ?: "", now, store.device))
         }
+        // The shelf only needs coarse progress; rewriting the library on every page turn is wasteful.
+        if (!force && kotlin.math.abs(progress - savedProgress) < 0.01 && progress < 0.995) return
+        savedProgress = progress
         store.updateBook(book.id) { b ->
             val finished = progress >= 0.995
             b.copy(
@@ -386,7 +392,7 @@ class ReaderActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
-        ui.locator?.let { savePosition(it) }
+        ui.locator?.let { savePosition(it, force = true) }
         flushStats()
     }
 
@@ -397,14 +403,56 @@ class ReaderActivity : AppCompatActivity() {
         djvu?.go(locator) ?: navigator?.go(locator, animated = false)
     }
 
+    /** A deliberate jump (contents, search, notes, slider): remembers where the reader was. */
+    fun jump(locator: Locator) {
+        ui.locator?.let { if (ui.back == null) ui.back = it }
+        go(locator)
+    }
+
+    fun returnBack() {
+        val b = ui.back ?: return
+        ui.back = null
+        go(b)
+    }
+
+    /** Pages left in the current chapter, when the book has page positions. */
+    fun chapterPagesLeft(): Int? {
+        val loc = ui.locator ?: return null
+        djvu?.let { d ->
+            val next = d.toc().map { it.locator?.locations?.position ?: 0 }.filter { it > (loc.locations.position ?: 0) }.minOrNull() ?: (d.pageCount + 1)
+            return (next - (loc.locations.position ?: 0) - 1).coerceAtLeast(0)
+        }
+        val pos = loc.locations.position ?: return null
+        if (positions.isEmpty()) return null
+        return positions.count { it.href == loc.href && (it.locations.position ?: 0) > pos }
+    }
+
+    fun chapter(step: Int) {
+        val loc = ui.locator ?: return
+        val d = djvu
+        if (d != null) {
+            val starts = d.toc().mapNotNull { it.locator }.sortedBy { it.locations.position ?: 0 }
+            val cur = loc.locations.position ?: 1
+            val target = if (step > 0) starts.firstOrNull { (it.locations.position ?: 0) > cur }
+            else starts.lastOrNull { (it.locations.position ?: 0) < cur }
+            target?.let { jump(it) }
+            return
+        }
+        val pub = publication ?: return
+        val order = pub.readingOrder
+        val i = order.indexOfFirst { it.url() == loc.href }
+        val link = order.getOrNull(i + step) ?: return
+        pub.locatorFromLink(link)?.let { jump(it) }
+    }
+
     fun goToProgress(p: Double) {
         val d = djvu
         if (d != null) {
-            d.go(d.locatorFor((p * (d.pageCount - 1)).toInt()))
+            jump(d.locatorFor((p * (d.pageCount - 1)).toInt()))
             return
         }
         if (positions.isEmpty()) return
-        go(positions[(p * (positions.size - 1)).toInt().coerceIn(0, positions.size - 1)])
+        jump(positions[(p * (positions.size - 1)).toInt().coerceIn(0, positions.size - 1)])
     }
 
     fun forward() {
@@ -722,7 +770,7 @@ class ReaderActivity : AppCompatActivity() {
     }
 
     fun openHit(hit: SearchHit) {
-        go(hit.locator)
+        jump(hit.locator)
         (navigator as? DecorableNavigator)?.let { nav ->
             lifecycleScope.launch {
                 nav.applyDecorations(listOf(Decoration("search", hit.locator, Decoration.Style.Underline(0xFFB4532A.toInt()))), GROUP_SEARCH)
@@ -856,7 +904,7 @@ class ReaderActivity : AppCompatActivity() {
     fun jumpToRemote() {
         val p = ui.remote ?: return
         ui.remote = null
-        Marks.locator(p.locator)?.let { go(it) }
+        Marks.locator(p.locator)?.let { jump(it) }
     }
 
     fun pageLabel(): String {

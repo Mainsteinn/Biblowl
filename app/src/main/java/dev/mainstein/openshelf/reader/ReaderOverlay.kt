@@ -108,6 +108,37 @@ fun ReaderOverlay(a: ReaderActivity) {
 
         if (!ui.loading && !ui.chrome) BrightnessEdge(a, settings)
 
+        if (!ui.loading && !ui.chrome && !ui.ttsActive && !ui.autoScroll && ui.locator != null) {
+            val ink = if (dark) Color(0x99E9E1D3) else Color(0x991E1B16)
+            Row(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val left = a.chapterPagesLeft()
+                Text(
+                    when (left) { null -> ""; 0 -> S.lastPageOfChapter; else -> S.pagesLeftInChapter(left) },
+                    Modifier.weight(1f), fontSize = 11.sp, color = ink, maxLines = 1,
+                )
+                Text(S.percent((a.progressOf(ui.locator) * 100).toInt()), fontSize = 11.sp, color = ink)
+            }
+        }
+
+        ui.back?.let {
+            Surface(
+                Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = 12.dp, bottom = if (ui.chrome) 168.dp else 28.dp),
+                shape = RoundedCornerShape(20.dp), tonalElevation = 6.dp, shadowElevation = 6.dp,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton({ a.returnBack() }) {
+                        Icon(Icons.Back, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(S.returnBack)
+                    }
+                    IconButton({ ui.back = null }) { Icon(Icons.Close, S.close, Modifier.size(16.dp)) }
+                }
+            }
+        }
+
         ui.brightnessHint?.let { v ->
             Surface(Modifier.align(Alignment.Center), shape = RoundedCornerShape(20.dp), color = Color(0xCC1E1B16)) {
                 Row(Modifier.padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -263,10 +294,11 @@ private fun BottomBar(a: ReaderActivity) {
                 onValueChangeFinished = { dragging?.let { a.goToProgress(it.toDouble()) }; dragging = null },
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                BarButton(Icons.SkipPrev, S.previousChapter) { a.chapter(-1) }
                 BarButton(Icons.Toc, S.contents) { ui.panel = Panel.Contents }
                 BarButton(Icons.Search, S.search) { ui.panel = Panel.Search }
                 BarButton(Icons.TextSize, S.display) { ui.panel = Panel.Display }
-                if (a.canListen) BarButton(Icons.Speaker, S.listen) { a.startTts() }
+                BarButton(Icons.SkipNext, S.nextChapter) { a.chapter(1) }
             }
         }
     }
@@ -369,7 +401,7 @@ private fun ContentsSheet(a: ReaderActivity) {
                             val e = ui.toc[i]
                             Text(
                                 e.title.ifBlank { "—" },
-                                Modifier.fillMaxWidth().clickable(enabled = e.locator != null) { e.locator?.let { a.go(it); a.hideChrome() } }
+                                Modifier.fillMaxWidth().clickable(enabled = e.locator != null) { e.locator?.let { a.jump(it); a.hideChrome() } }
                                     .padding(start = (20 + e.depth * 16).dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
                                 fontWeight = if (i == index) FontWeight.Bold else if (e.depth == 0) FontWeight.Medium else FontWeight.Normal,
                                 color = if (i == index) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
@@ -401,7 +433,7 @@ private fun Empty(text: String) {
 private fun MarkRow(a: ReaderActivity, m: Annotation) {
     Row(
         Modifier.fillMaxWidth().clickable {
-            Marks.locator(m.locator)?.let { a.go(it) }
+            Marks.locator(m.locator)?.let { a.jump(it) }
             a.hideChrome()
         }.padding(horizontal = 20.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

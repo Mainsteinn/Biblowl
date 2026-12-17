@@ -13,8 +13,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MergeTest {
+    private fun hex(id: String) = id.padStart(32, '0')
+
     private fun book(id: String, t: Long, title: String = id, deleted: Boolean = false) =
-        Book(id = id, title = title, format = "epub", fileName = "$id.epub", addedAt = 1, updatedAt = t, deleted = deleted)
+        Book(id = if (id.length == 1) hex(id.replace('b', 'e').replace('c', 'f').replace('a', 'd')) else id, title = title, format = "epub", fileName = "$id.epub", addedAt = 1, updatedAt = t, deleted = deleted)
 
     private fun note(id: String, t: Long, text: String = "", deleted: Boolean = false) =
         Annotation(id = id, kind = Annotation.HIGHLIGHT, locator = "{}", text = text, createdAt = 1, updatedAt = t, deleted = deleted)
@@ -23,8 +25,8 @@ class MergeTest {
         val local = Library(listOf(book("a", 10, "old"), book("b", 5)))
         val remote = Library(listOf(book("a", 20, "new"), book("c", 7)))
         val m = Merge.library(local, remote)
-        assertEquals(setOf("a", "b", "c"), m.books.map { it.id }.toSet())
-        assertEquals("new", m.books.first { it.id == "a" }.title)
+        assertEquals(3, m.books.size)
+        assertEquals("new", m.books.first { it.id == hex("d") }.title)
     }
 
     @Test fun deletionWinsOnlyWhenNewer() {
@@ -32,6 +34,11 @@ class MergeTest {
         assertTrue(m1.books.first().deleted)
         val m2 = Merge.library(Library(listOf(book("a", 30))), Library(listOf(book("a", 20, deleted = true))))
         assertTrue(!m2.books.first().deleted)
+    }
+
+    @Test fun malformedIdsAreDropped() {
+        val m = Merge.library(Library(), Library(listOf(book("../../etc", 1), book("a", 1))))
+        assertEquals(listOf(hex("d")), m.books.map { it.id })
     }
 
     @Test fun statePositionAndAnnotationsMergeIndependently() {

@@ -122,6 +122,8 @@ data class ReaderSettings(
     val ttsRate: Double = 1.0,
     val ttsPitch: Double = 1.0,
     val appTheme: String = "system",
+    /** "system", "tr" or "en". */
+    val language: String = "system",
     val shelfView: String = "grid",
     val shelfSort: String = "recent",
     val yearlyGoal: Int = 12,

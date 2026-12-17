@@ -4,7 +4,7 @@ package dev.mainstein.openshelf.data
 object Merge {
 
     fun library(a: Library, b: Library) = Library(
-        books = byId(a.books, b.books, { it.id }, { it.updatedAt }),
+        books = byId(a.books.filter { Store.validId(it.id) }, b.books.filter { Store.validId(it.id) }, { it.id }, { it.updatedAt }),
         collections = byId(a.collections, b.collections, { it.id }, { it.updatedAt }),
     )
 

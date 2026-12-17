@@ -16,20 +16,35 @@
   <img alt="License GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-6B6152">
 </p>
 
+<p align="center">
+  <img src="docs/screenshots/library.webp" width="260" alt="Library">
+  <img src="docs/screenshots/library-dark.webp" width="260" alt="Library in dark mode">
+</p>
+
 ## Features
 
 | | |
 |---|---|
 | **Every popular format** | EPUB, PDF, DjVu, CBZ and CBR open directly. MOBI, AZW3, FB2, DOCX, RTF, TXT and HTML become clean EPUBs when added. |
-| **Your shelf** | Covers for every book, series, authors, collections, favourites and reading status. Grid or list. |
+| **Your shelf** | Covers for every book, series, authors, collections, favorites and reading status. Grid or list. |
 | **Reading your way** | Literata and other fonts, size, spacing, margins, justification, publisher styles, hyphenation. Light, sepia, dark and true black themes. Pages or scrolling, two pages on tablets and foldables. |
 | **Notes that last** | Highlight, underline or strike in five colours, add notes and bookmarks, search the book, export everything to Markdown or text. |
+| **Your language** | English and Turkish interface, following the device or chosen in settings. |
 | **Comfort** | Volume-key and tap page turns, brightness on the left edge, blue light filter, auto-scroll, keep-screen-on. |
 | **Listen** | Read aloud with the voices on your phone, speed control and a sleep timer. |
 | **Look things up** | Dictionary and translation on selected text, and quote cards to share. |
-| **Free books** | Browse and search Project Gutenberg, Standard Ebooks and any OPDS catalog. |
-| **Habits** | Daily reading time, streaks, pages turned and a yearly goal. |
+| **Free books** | Browse and search Project Gutenberg, or add any OPDS catalog. |
+| **Habits** | Daily reading time, streaks, pages turned and finished books. |
 | **Everywhere you read** | Sign in with Google to keep books, covers, positions, notes, collections, settings and stats in step across devices. Watched folders add new books by themselves. |
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/add-menu.webp" width="200" alt="Adding books">
+  <img src="docs/screenshots/stats.webp" width="200" alt="Reading stats">
+  <img src="docs/screenshots/settings.webp" width="200" alt="Settings">
+  <img src="docs/screenshots/catalogs.webp" width="200" alt="Free book catalogs">
+</p>
 
 ## Privacy
 

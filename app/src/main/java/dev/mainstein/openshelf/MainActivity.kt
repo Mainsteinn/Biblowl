@@ -78,6 +78,7 @@ class MainActivity : ComponentActivity() {
         handleIntent(intent)
         setContent {
             val settings by app.store.settings.collectAsStateWithLifecycle()
+            androidx.compose.runtime.LaunchedEffect(settings.language) { if (Lang.apply(settings.language)) recreate() }
             ShelfTheme(settings.appTheme) { Home() }
         }
         if (app.sync.enabled) Sync.schedule(this, 2)
@@ -95,6 +96,9 @@ class MainActivity : ComponentActivity() {
             Intent.ACTION_SEND -> listOfNotNull(intent.parcelable(Intent.EXTRA_STREAM))
             Intent.ACTION_SEND_MULTIPLE -> intent.parcelables(Intent.EXTRA_STREAM)
             else -> emptyList()
+        }.filter { u ->
+            // Only documents handed over by other apps; never our own private files.
+            u.scheme == "content" && u.authority != "$packageName.files"
         }
         if (uris.isNotEmpty()) importAll(uris, openSingle = uris.size == 1)
     }
@@ -172,11 +176,7 @@ class MainActivity : ComponentActivity() {
                     containerColor = MaterialTheme.colorScheme.background,
                     snackbarHost = { SnackbarHost(snack) },
                     bottomBar = {
-                        if (!wide) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                            tabs.forEachIndexed { i, (label, icon) ->
-                                NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = { Icon(icon, null) }, label = { Text(label) })
-                            }
-                        }
+                        if (!wide) dev.mainstein.openshelf.ui.FloatingNav(tabs, tab) { tab = it }
                     },
                 ) { pad ->
                     Box(Modifier.padding(pad)) {

@@ -221,7 +221,7 @@ object Fb2 {
         ZipInputStream(ByteArrayInputStream(b)).use { z ->
             while (true) {
                 val e = z.nextEntry ?: break
-                if (e.name.endsWith(".fb2", true)) return z.readBytes()
+                if (e.name.endsWith(".fb2", true)) return Limits.read(z, Limits.ENTRY)
             }
         }
         error("No .fb2 file in the archive")
@@ -232,10 +232,16 @@ object Fb2 {
 object Docx {
     fun convert(bytes: ByteArray, name: String): EpubBook {
         val files = HashMap<String, ByteArray>()
+        var total = 0L
         ZipInputStream(ByteArrayInputStream(bytes)).use { z ->
             while (true) {
                 val e = z.nextEntry ?: break
-                if (!e.isDirectory && (e.name.startsWith("word/") || e.name.startsWith("docProps/"))) files[e.name] = z.readBytes()
+                if (!e.isDirectory && (e.name.startsWith("word/") || e.name.startsWith("docProps/"))) {
+                    val data = Limits.read(z, Limits.ENTRY)
+                    total += data.size
+                    if (total > Limits.TOTAL || files.size > 5000) throw java.io.IOException("Document is too large")
+                    files[e.name] = data
+                }
             }
         }
         val xml = { n: String -> files[n]?.let { Jsoup.parse(ByteArrayInputStream(it), "UTF-8", "", Parser.xmlParser()) } }

@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -27,6 +29,9 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -88,9 +93,9 @@ fun LibraryScreen(host: MainActivity) {
     var adding by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
 
-    val books = library.books.filter { !it.deleted }
-    val collections = library.collections.filter { !it.deleted }.sortedBy { it.name.lowercase() }
-    val shown = books.filter { b ->
+    val books = remember(library) { library.books.filter { !it.deleted } }
+    val collections = remember(library) { library.collections.filter { !it.deleted }.sortedBy { it.name.lowercase() } }
+    val shown = remember(books, filter, query, settings.shelfSort) { books.filter { b ->
         when {
             filter == "all" -> true
             filter == "fav" -> b.favorite
@@ -107,12 +112,43 @@ fun LibraryScreen(host: MainActivity) {
             "added" -> list.sortedByDescending { it.addedAt }
             else -> list.sortedByDescending { maxOf(it.lastReadAt, it.addedAt) }
         }
-    }
+    } }
     val current = books.filter { it.status == Book.STATUS_READING }.maxByOrNull { it.lastReadAt }
     val grouped = settings.shelfSort == "author" || settings.shelfSort == "series"
     val grid = settings.shelfView == "grid"
 
+    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val localIds = remember(library) { store.localIds() }
     Box(Modifier.fillMaxSize()) {
+      Column(Modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection)) {
+        LargeTopAppBar(
+            title = { Text(S.library, maxLines = 1) },
+            actions = {
+                if (app.sync.enabled) {
+                    Icon(if (syncing) Icons.Sync else Icons.Cloud, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(4.dp))
+                }
+                IconButton({ searching = true }) { Icon(Icons.Search, S.search) }
+                Box {
+                    IconButton({ menu = true }) { Icon(Icons.Sort, S.sortAndView) }
+                    DropdownMenu(menu, { menu = false }) {
+                        listOf("recent" to S.sortRecent, "title" to S.sortTitle, "author" to S.sortAuthor, "series" to S.sortSeries, "added" to S.sortAdded).forEach { (k, l) ->
+                            DropdownMenuItem({ Text(l) }, { store.updateSettings { it.copy(shelfSort = k) }; menu = false },
+                                trailingIcon = { if (settings.shelfSort == k) Icon(Icons.Check, null) })
+                        }
+                        HorizontalDivider()
+                        DropdownMenuItem({ Text(if (grid) S.viewList else S.viewGrid) }, {
+                            store.updateSettings { it.copy(shelfView = if (grid) "list" else "grid") }; menu = false
+                        }, leadingIcon = { Icon(if (grid) Icons.Rows else Icons.Grid, null) })
+                    }
+                }
+            },
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = MaterialTheme.colorScheme.background,
+                scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            ),
+            scrollBehavior = scroll,
+        )
         LazyVerticalGrid(
             columns = if (grid) GridCells.Adaptive(108.dp) else GridCells.Fixed(1),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
@@ -121,32 +157,12 @@ fun LibraryScreen(host: MainActivity) {
             modifier = Modifier.fillMaxSize(),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Column(Modifier.statusBarsPadding()) {
-                    Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (searching) {
+                Column {
+                    if (searching) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             OutlinedTextField(query, { query = it }, Modifier.weight(1f), singleLine = true, placeholder = { Text(S.searchLibrary) },
                                 shape = RoundedCornerShape(14.dp))
                             IconButton({ searching = false; query = "" }) { Icon(Icons.Close, S.close) }
-                        } else {
-                            Text(S.library, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
-                            if (app.sync.enabled) {
-                                Icon(if (syncing) Icons.Sync else Icons.Cloud, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(20.dp))
-                                Spacer(Modifier.width(4.dp))
-                            }
-                            IconButton({ searching = true }) { Icon(Icons.Search, S.search) }
-                            Box {
-                                IconButton({ menu = true }) { Icon(Icons.Sort, S.sortAndView) }
-                                DropdownMenu(menu, { menu = false }) {
-                                    listOf("recent" to S.sortRecent, "title" to S.sortTitle, "author" to S.sortAuthor, "series" to S.sortSeries, "added" to S.sortAdded).forEach { (k, l) ->
-                                        DropdownMenuItem({ Text(l) }, { store.updateSettings { it.copy(shelfSort = k) }; menu = false },
-                                            trailingIcon = { if (settings.shelfSort == k) Icon(Icons.Check, null) })
-                                    }
-                                    HorizontalDivider()
-                                    DropdownMenuItem({ Text(if (grid) S.viewList else S.viewGrid) }, {
-                                        store.updateSettings { it.copy(shelfView = if (grid) "list" else "grid") }; menu = false
-                                    }, leadingIcon = { Icon(if (grid) Icons.Rows else Icons.Grid, null) })
-                                }
-                            }
                         }
                     }
                     if (current != null && !searching && filter == "all") {
@@ -179,31 +195,16 @@ fun LibraryScreen(host: MainActivity) {
                     }
                 }
                 item(key = b.id) {
-                    val local = store.bookFile(b.id) != null
+                    val local = b.id in localIds
                     if (grid) BookTile(b, local, { host.open(b.id) }, { sheetBook = b })
                     else BookRow(b, local, { host.open(b.id) }, { sheetBook = b })
                 }
             }
         }
-        FloatingActionButton(
-            onClick = { adding = true },
-            containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
-        ) { Icon(Icons.Plus, S.addBooks) }
+      }
+        AddMenu(adding, { adding = it }, host)
     }
 
-    if (adding) {
-        ModalBottomSheet({ adding = false }) {
-            Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
-                Text(S.addBooks, style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(4.dp))
-                Text(S.addHint, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
-                Spacer(Modifier.height(12.dp))
-                SheetAction(Icons.File, S.addFiles, S.addFilesSub) { adding = false; host.addFiles() }
-                SheetAction(Icons.Folder, S.addFolder, S.addFolderSub) { adding = false; host.addFolder() }
-            }
-        }
-    }
     sheetBook?.let { b -> BookSheet(host, library.books.firstOrNull { it.id == b.id } ?: b, collections) { sheetBook = null } }
 }
 
@@ -227,7 +228,7 @@ fun Cover(book: Book, modifier: Modifier = Modifier) {
     Box(modifier.clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
         if (file.exists()) {
             AsyncImage(
-                ImageRequest.Builder(ctx).data(file).memoryCacheKey(book.id + file.lastModified()).build(),
+                remember(book.id, book.updatedAt) { ImageRequest.Builder(ctx).data(file).memoryCacheKey(book.id + file.lastModified()).size(480).build() },
                 contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
             )
         } else {
@@ -299,7 +300,7 @@ private fun ContinueCard(b: Book, onOpen: () -> Unit) {
 
 fun progressLabel(b: Book) = when {
     b.status == Book.STATUS_FINISHED -> S.finished
-    b.progress > 0 -> "%" + (b.progress * 100).toInt().coerceAtLeast(1)
+    b.progress > 0 -> S.percent((b.progress * 100).toInt().coerceAtLeast(1))
     b.status == Book.STATUS_LATER -> S.later
     else -> S.new
 }
@@ -418,4 +419,53 @@ private fun sizeLabel(bytes: Long) = when {
     bytes <= 0 -> null
     bytes < 1_000_000 -> "${bytes / 1000} KB"
     else -> "%.1f MB".format(bytes / 1_000_000.0)
+}
+
+
+/** The add button grows into a small card with the two ways to add books. */
+@Composable
+private fun BoxScope.AddMenu(open: Boolean, setOpen: (Boolean) -> Unit, host: MainActivity) {
+    val scrim by androidx.compose.animation.core.animateFloatAsState(if (open) 0.32f else 0f, label = "scrim")
+    if (open || scrim > 0f) {
+        Box(
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = scrim))
+                .clickable(interactionSource = null, indication = null) { setOpen(false) },
+        )
+    }
+    if (open) androidx.activity.compose.BackHandler { setOpen(false) }
+    val corner by androidx.compose.animation.core.animateDpAsState(if (open) 28.dp else 18.dp, label = "corner")
+    Surface(
+        modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
+        shape = RoundedCornerShape(corner),
+        color = if (open) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.primary,
+        shadowElevation = 8.dp,
+    ) {
+        androidx.compose.animation.AnimatedContent(
+            open,
+            transitionSpec = {
+                (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, 90)) togetherWith
+                    androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(90)))
+                    .using(androidx.compose.animation.SizeTransform(clip = true))
+            },
+            contentAlignment = Alignment.BottomEnd,
+            label = "add",
+        ) { expanded ->
+            if (!expanded) {
+                Box(Modifier.size(56.dp).clickable { setOpen(true) }, contentAlignment = Alignment.Center) {
+                    Icon(Icons.Plus, S.addBooks, tint = MaterialTheme.colorScheme.onPrimary)
+                }
+            } else {
+                Column(Modifier.width(300.dp).padding(horizontal = 16.dp, vertical = 18.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(S.addBooks, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                        IconButton({ setOpen(false) }) { Icon(Icons.Close, S.close) }
+                    }
+                    Text(S.addHint, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                    Spacer(Modifier.height(10.dp))
+                    SheetAction(Icons.File, S.addFiles, S.addFilesSub) { setOpen(false); host.addFiles() }
+                    SheetAction(Icons.Folder, S.addFolder, S.addFolderSub) { setOpen(false); host.addFolder() }
+                }
+            }
+        }
+    }
 }

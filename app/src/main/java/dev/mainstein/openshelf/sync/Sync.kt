@@ -99,6 +99,7 @@ class Sync(private val context: Context, private val store: Store) {
             dirtyStates.map { "book-$it.json" }
         for (name in stateNames) {
             val id = name.removePrefix("book-").removeSuffix(".json")
+            if (!Store.validId(id)) continue
             doc(name, BookState.serializer(), { store.state(id).value }, Merge::state,
                 { v -> store.updateState(id, local = false) { v } }, force = id in dirtyStates)
         }

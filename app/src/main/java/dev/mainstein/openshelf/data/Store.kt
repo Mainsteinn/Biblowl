@@ -83,6 +83,7 @@ class Store(root: File) {
     fun state(id: String): StateFlow<BookState> = stateFlow(id).asStateFlow()
 
     private fun stateFlow(id: String): MutableStateFlow<BookState> = synchronized(states) {
+        require(validId(id)) { "Bad book id" }
         states.getOrPut(id) {
             MutableStateFlow(read("books/$id.json", BookState.serializer()) ?: BookState(id))
         }
@@ -113,16 +114,24 @@ class Store(root: File) {
     }
 
     /** Ids of book states changed locally since the last sync. */
-    fun dirtyStates(): Set<String> =
-        File(stateDir, "dirty").takeIf { it.exists() }?.readLines()?.filter { it.isNotBlank() }?.toSet() ?: emptySet()
+    private val dirty: MutableSet<String> by lazy {
+        File(stateDir, "dirty").takeIf { it.exists() }?.readLines()?.filter { it.isNotBlank() }?.toMutableSet() ?: mutableSetOf()
+    }
+
+    fun dirtyStates(): Set<String> = synchronized(states) { dirty.toSet() }
 
     fun clearDirtyStates(ids: Set<String>) = synchronized(states) {
-        val left = dirtyStates() - ids
-        File(stateDir, "dirty").writeText(left.joinToString("\n"))
+        if (dirty.removeAll(ids)) saveDirty()
     }
 
     private fun markStateDirty(id: String) = synchronized(states) {
-        if (id !in dirtyStates()) File(stateDir, "dirty").appendText("$id\n")
+        if (dirty.add(id)) saveDirty()
+    }
+
+    private fun saveDirty() {
+        val text = dirty.joinToString("\n")
+        synchronized(pending) { pending.put("dirty") { text } }
+        writer.execute { flush("dirty") }
     }
 
     // ---- Settings, stats, sync -----------------------------------------------------------------
@@ -163,6 +172,9 @@ class Store(root: File) {
 
     fun coverFile(id: String) = File(coversDir, "$id.jpg")
 
+    /** Ids of books whose readable file is on this device. */
+    fun localIds(): Set<String> = booksDir.list()?.map { it.substringBefore('.') }?.toSet() ?: emptySet()
+
     // ---- JSON ----------------------------------------------------------------------------------
 
     private fun <T> read(name: String, s: KSerializer<T>): T? = try {
@@ -171,17 +183,35 @@ class Store(root: File) {
         null
     }
 
+    private val pending = LinkedHashMap<String, () -> String>()
+    private val writer = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "store").apply { isDaemon = true } }
+
+    /** Saves off the calling thread; bursts of changes to one file collapse into a single write. */
     private fun <T> write(name: String, s: KSerializer<T>, value: T) {
+        val first = synchronized(pending) { pending.put(name) { json.encodeToString(s, value) } == null }
+        if (first) writer.execute { flush(name) }
+    }
+
+    private fun flush(name: String) {
+        val text = synchronized(pending) { pending.remove(name) } ?: return
         val f = File(stateDir, name)
         f.parentFile?.mkdirs()
         val tmp = File(f.parentFile, f.name + ".tmp")
-        tmp.writeText(json.encodeToString(s, value))
+        tmp.writeText(text())
         tmp.renameTo(f)
+    }
+
+    /** Waits until every queued save has reached the disk. */
+    fun awaitWrites() {
+        writer.submit {}.get()
     }
 
     companion object {
         val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
         fun now() = System.currentTimeMillis()
+
+        /** Book ids are SHA-256 prefixes; anything else (for example from a damaged sync file) is rejected. */
+        fun validId(id: String) = id.length == 32 && id.all { it in '0'..'9' || it in 'a'..'f' }
 
         /** Format the reader opens for a given original format. */
         fun readableExt(format: String) = when (format) {

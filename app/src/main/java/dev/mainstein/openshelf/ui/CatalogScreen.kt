@@ -66,10 +66,12 @@ import java.net.URLEncoder
 object Catalogs {
     class Entry(val name: String, val url: String, val search: String? = null)
 
-    val defaults = listOf(
-        Entry("Project Gutenberg", "https://www.gutenberg.org/ebooks.opds/", "https://www.gutenberg.org/ebooks/search.opds/?query={searchTerms}"),
-        Entry("Standard Ebooks", "https://standardebooks.org/feeds/opds"),
-        Entry("Feedbooks · Public domain", "https://catalog.feedbooks.com/catalog/public_domain.atom"),
+    private const val GUTENBERG_SEARCH = "https://www.gutenberg.org/ebooks/search.opds/?query={searchTerms}"
+
+    val defaults get() = listOf(
+        Entry("Project Gutenberg", "https://www.gutenberg.org/ebooks.opds/", GUTENBERG_SEARCH),
+        Entry("Project Gutenberg · ${S.popular}", "https://www.gutenberg.org/ebooks/search.opds/?sort_order=downloads", GUTENBERG_SEARCH),
+        Entry("Project Gutenberg · ${S.newReleases}", "https://www.gutenberg.org/ebooks/search.opds/?sort_order=release_date", GUTENBERG_SEARCH),
     )
 
     fun custom(c: android.content.Context): List<Entry> = c.getSharedPreferences("catalogs", 0).getStringSet("urls", emptySet()).orEmpty()
@@ -95,9 +97,13 @@ object Catalogs {
 
     suspend fun searchTemplate(feed: Feed): String? = OPDS1Parser.retrieveOpenSearchTemplate(feed).getOrElse { null }
 
-    fun fetch(url: String): ByteArray {
+    fun fetch(url: String): ByteArray = java.io.ByteArrayOutputStream().also { fetchTo(url, it, 16L * 1024 * 1024) }.toByteArray()
+
+    /** Downloads over HTTPS only, following up to five redirects, and stops past [max] bytes. */
+    fun fetchTo(url: String, out: java.io.OutputStream, max: Long) {
         var u = url
         repeat(5) {
+            if (!u.startsWith("https://")) error("Only secure (https) addresses are supported")
             val c = (URL(u).openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = false; connectTimeout = 20_000; readTimeout = 60_000
                 setRequestProperty("User-Agent", "OpenShelf/1.0 (Android e-book reader)")
@@ -105,8 +111,24 @@ object Catalogs {
             }
             when (c.responseCode) {
                 in 300..399 -> { u = URL(URL(u), c.getHeaderField("Location")).toString(); c.disconnect() }
-                in 200..299 -> return c.inputStream.use { it.readBytes() }
-                else -> error("HTTP ${c.responseCode}")
+                in 200..299 -> {
+                    c.inputStream.use { inp ->
+                        val buf = ByteArray(64 * 1024)
+                        var n = 0L
+                        while (true) {
+                            val r = inp.read(buf)
+                            if (r < 0) break
+                            n += r
+                            if (n > max) error("File is too large")
+                            out.write(buf, 0, r)
+                        }
+                    }
+                    return
+                }
+                401, 402, 403 -> error(S.catalogLocked)
+                404, 410 -> error(S.catalogMissing)
+                in 500..599 -> error(S.catalogServer)
+                else -> error("${S.loadFailed} (HTTP ${c.responseCode})")
             }
         }
         error("Too many redirects")
@@ -152,7 +174,7 @@ fun CatalogScreen(host: MainActivity) {
                     val known = (Catalogs.defaults.firstOrNull { url.startsWith(it.url) }?.search)
                     template = known ?: runCatching { Catalogs.searchTemplate(f) }.getOrNull() ?: template
                 }
-                .onFailure { error = it.message ?: S.loadFailed }
+                .onFailure { error = if (it is java.io.IOException) S.loadFailed else it.message ?: S.loadFailed }
             loading = false
         }
     }
@@ -230,7 +252,7 @@ fun CatalogScreen(host: MainActivity) {
                                         runCatching {
                                             val title = p.metadata.title ?: "book"
                                             val file = File(host.cacheDir, "opds-" + System.nanoTime())
-                                            withContext(Dispatchers.IO) { file.writeBytes(Catalogs.fetch(key)) }
+                                            withContext(Dispatchers.IO) { file.outputStream().use { Catalogs.fetchTo(key, it, 1024L * 1024 * 1024) } }
                                             try { App.get(host).importer.importFile(file, "$title.${Catalogs.extFor(acq)}", source = f.title) } finally { file.delete() }
                                         }.onSuccess { host.messages.tryEmit(S.addedToLibrary(it.title)) }
                                             .onFailure { host.messages.tryEmit(S.importFailed(it.message ?: "")) }

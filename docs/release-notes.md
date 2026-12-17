@@ -1,12 +1,12 @@
-The first release of Open Shelf.
+Open Shelf 1.0.1
 
-- Reads EPUB, PDF, DjVu and comics (CBZ, CBR); MOBI, AZW3, FB2, DOCX, RTF, TXT and HTML are converted to EPUB when you add them.
-- Highlights, underlines, notes, bookmarks, search, table of contents, and notes export to Markdown or text.
-- Fonts, size, spacing, margins, alignment; light, sepia, dark and black themes; pages or scrolling; two pages on wide screens.
-- Read aloud with a sleep timer, auto-scroll, volume-key page turns, edge brightness control and a blue light filter.
-- Dictionary and translation on selected text, and quote cards to share.
-- Shelf with covers, series, authors, collections and reading status; watched folders; free books from OPDS catalogs.
-- Reading stats with daily time, streaks and a yearly goal.
-- Optional sync of books, covers, positions, notes, collections, settings and stats across devices with your Google account.
+- English and Turkish interface with a language setting; clearer, more polished wording throughout.
+- Rounded floating navigation bar, a library header that shrinks as you scroll, and an add button that opens into a card.
+- Reading: previous and next chapter buttons, pages left in the chapter, and a "return to where you were" chip after jumps.
+- New read-only mode that turns off highlights, notes and bookmark editing.
+- Simpler stats screen that only tracks your reading.
+- Catalogs: removed sources that now require a sign-in or have closed; added Project Gutenberg's most popular and newest lists; clear messages when a catalog is locked or gone.
+- Faster library and smoother saving of reading position.
+- Security: stricter checks on shared files, downloads (HTTPS only, size limits) and imported archives.
 
 Requires Android 8.0 or later.

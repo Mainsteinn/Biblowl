@@ -144,8 +144,13 @@ class Importer(private val context: Context, private val store: Store, private v
             val headers = rar.fileHeaders.filter { !it.isDirectory && imageExt(it.fileName) }
                 .sortedWith(compareBy(naturalOrder) { it.fileName.replace('\\', '/') })
             if (headers.isEmpty()) error("No pictures in the archive")
+            var total = 0L
             ZipOutputStream(target.outputStream().buffered()).use { zip ->
                 for ((i, h) in headers.withIndex()) {
+                    total += h.fullUnpackSize
+                    if (h.fullUnpackSize > dev.mainstein.openshelf.convert.Limits.ENTRY || total > 4L * dev.mainstein.openshelf.convert.Limits.TOTAL) {
+                        throw java.io.IOException("Archive is too large")
+                    }
                     val bytes = java.io.ByteArrayOutputStream().also { rar.extractFile(h, it) }.toByteArray()
                     val entry = ZipEntry("%04d.%s".format(i, h.fileName.substringAfterLast('.').lowercase())).apply {
                         method = ZipEntry.STORED; size = bytes.size.toLong(); compressedSize = size

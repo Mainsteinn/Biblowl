@@ -96,6 +96,14 @@ fun SettingsScreen(host: MainActivity) {
             }
         }
 
+        Section(S.language) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("system" to S.languageSystem, "tr" to "Türkçe", "en" to "English").forEach { (k, l) ->
+                    FilterChip(settings.language == k, { store.updateSettings { it.copy(language = k) } }, label = { Text(l) })
+                }
+            }
+        }
+
         Section(S.readingSection) {
             Toggle(S.volumeKeys, settings.volumeKeys) { v -> store.updateSettings { it.copy(volumeKeys = v) } }
             Toggle(S.readOnly, settings.readOnly) { v -> store.updateSettings { it.copy(readOnly = v) } }
