@@ -1,0 +1,52 @@
+<p align="center"><img src="docs/logo.svg" width="96" alt="Open Shelf logo"></p>
+
+<h1 align="center">Open Shelf</h1>
+
+<p align="center">A calm, private reader for every book you own.<br>EPUB, PDF, DjVu, comics and more, with your notes on every device.</p>
+
+<p align="center">
+  <b><a href="https://github.com/Mainsteinn/open-shelf/releases/latest">Download the APK</a></b> ·
+  <a href="#features">Features</a> ·
+  <a href="#privacy">Privacy</a>
+</p>
+
+<p align="center">
+  <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-B4532A">
+  <img alt="Formats" src="https://img.shields.io/badge/formats-12-2F5D62">
+  <img alt="License GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-6B6152">
+</p>
+
+## Features
+
+| | |
+|---|---|
+| **Every popular format** | EPUB, PDF, DjVu, CBZ and CBR open directly. MOBI, AZW3, FB2, DOCX, RTF, TXT and HTML become clean EPUBs when added. |
+| **Your shelf** | Covers for every book, series, authors, collections, favourites and reading status. Grid or list. |
+| **Reading your way** | Literata and other fonts, size, spacing, margins, justification, publisher styles, hyphenation. Light, sepia, dark and true black themes. Pages or scrolling, two pages on tablets and foldables. |
+| **Notes that last** | Highlight, underline or strike in five colours, add notes and bookmarks, search the book, export everything to Markdown or text. |
+| **Comfort** | Volume-key and tap page turns, brightness on the left edge, blue light filter, auto-scroll, keep-screen-on. |
+| **Listen** | Read aloud with the voices on your phone, speed control and a sleep timer. |
+| **Look things up** | Dictionary and translation on selected text, and quote cards to share. |
+| **Free books** | Browse and search Project Gutenberg, Standard Ebooks and any OPDS catalog. |
+| **Habits** | Daily reading time, streaks, pages turned and a yearly goal. |
+| **Everywhere you read** | Sign in with Google to keep books, covers, positions, notes, collections, settings and stats in step across devices. Watched folders add new books by themselves. |
+
+## Privacy
+
+Open Shelf has no ads, analytics or accounts of its own. Sync is optional; when it is on, your data goes only to your own Google Drive, in a folder the app creates and a hidden app area that no one else can read. The app can only see the files it created.
+
+<details>
+<summary>Technical details</summary>
+
+- Kotlin and Jetpack Compose, Android 8.0+ (API 26), targets API 36.
+- Rendering by the [Readium Kotlin Toolkit](https://github.com/readium/kotlin-toolkit) (EPUB, PDF via Pdfium, comics, read aloud, OPDS) and [DjVuLibre](https://djvu.sourceforge.net/) through a small JNI bridge.
+- Converters for MOBI/AZW3 (PalmDOC and HUFF/CDIC), FB2, DOCX, RTF, TXT and HTML are written in Kotlin; CBR is read with junrar.
+- Sync uses only the `drive.file` and `drive.appdata` scopes. Each item merges by last change, so edits made offline on two devices both survive.
+- Releases are built and signed by GitHub Actions from this repository.
+
+Build it yourself with `./gradlew assembleRelease` (Android SDK and NDK required).
+</details>
+
+## License
+
+GPL-3.0-or-later. © 2026 Mainstein. Literata and Fraunces are under the SIL Open Font License; DjVuLibre is GPL-2.0-or-later.

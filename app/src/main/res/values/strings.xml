@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name" translatable="false">Open Shelf</string>
+    <string name="open_with">Add to Open Shelf</string>
+</resources>
