@@ -1,14 +1,10 @@
-Open Shelf 1.0.6
+Open Shelf 1.0.7 — security update
 
-Reader
-- Redesigned bottom bar: chapter buttons sit beside a slim progress slider, and labels no longer overflow.
-- Chapter buttons and "pages left in chapter" now work for PDF and DjVu books with an outline, and are hidden when a book has no chapters.
-- The reader's menus follow the reading theme as soon as it changes.
-- A failed search shows a message instead of stopping silently.
-
-App
-- Day names and dates always follow the language chosen in the app.
-- Sync keeps changes made while a sync is running, skips books that are already removed from Drive, and no longer lets one failed upload hold back the rest.
-- Sharing notes works for books with very long titles.
+- DjVu engine updated to the latest DjVuLibre code, which fixes several memory-safety bugs that malformed files could trigger. The app's own DjVu bridge now checks page numbers and sizes, limits outline depth, and handles unusual text safely.
+- Kindle (MOBI/AZW) conversion stops files that try to expand without end or that contain broken compression tables.
+- Imports, downloads and conversions have size limits, so a hostile or broken file cannot fill the storage or memory.
+- Links inside books only open web pages or e-mail, never other apps or local files.
+- Synced data is checked before use: unexpected file names, formats or Drive ids are ignored, and uploads only go to Google's servers.
+- Your library, notes and sign-in are excluded from cloud backups and device-to-device transfers, and unencrypted network traffic is turned off.
 
 Requires Android 8.0 or later.

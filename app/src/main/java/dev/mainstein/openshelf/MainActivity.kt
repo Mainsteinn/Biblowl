@@ -102,7 +102,7 @@ class MainActivity : ComponentActivity() {
             else -> emptyList()
         }.filter { u ->
             // Only documents handed over by other apps; never our own private files.
-            u.scheme == "content" && u.authority != "$packageName.files"
+            u.scheme == "content" && !u.authority.equals("$packageName.files", ignoreCase = true)
         }
         if (uris.isNotEmpty()) importAll(uris, openSingle = uris.size == 1)
     }

@@ -8,6 +8,22 @@ import java.io.InputStream
 object Limits {
     const val ENTRY = 128L * 1024 * 1024
     const val TOTAL = 512L * 1024 * 1024
+    /** Largest single book file accepted (imports and downloads). */
+    const val FILE = 2L * 1024 * 1024 * 1024
+
+    /** Copies at most [max] bytes; fails instead of filling the disk. */
+    fun copy(input: InputStream, out: java.io.OutputStream, max: Long): Long {
+        val buf = ByteArray(64 * 1024)
+        var n = 0L
+        while (true) {
+            val r = input.read(buf)
+            if (r < 0) break
+            n += r
+            if (n > max) throw IOException("File is too large")
+            out.write(buf, 0, r)
+        }
+        return n
+    }
 
     fun read(input: InputStream, max: Long): ByteArray {
         val out = ByteArrayOutputStream()

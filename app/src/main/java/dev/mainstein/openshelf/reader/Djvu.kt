@@ -24,7 +24,8 @@ class Djvu private constructor(private var handle: Long) : Closeable {
 
     fun renderPage(page: Int, width: Int): Bitmap {
         val (w, h) = pageSize(page)
-        val height = (width.toLong() * h / w.coerceAtLeast(1)).toInt().coerceAtLeast(1)
+        // Page sizes come from the file; keep the bitmap sane whatever they claim.
+        val height = (width.toLong() * h / w.coerceAtLeast(1)).toInt().coerceIn(1, width * 4)
         val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         render(page, bmp, width, height)
         return bmp

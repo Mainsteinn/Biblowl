@@ -31,9 +31,35 @@ bool waitPage(ddjvu_context_t *ctx, ddjvu_page_t *page) {
     return !ddjvu_page_decoding_error(page);
 }
 
+// Limits for untrusted outlines: nesting depth and number of entries.
+constexpr int kMaxDepth = 32;
+constexpr size_t kMaxItems = 2048;
+
+// Builds a Java string from UTF-8 bytes. NewStringUTF aborts the process on malformed input,
+// and text inside a book file can be anything.
+jstring toJString(JNIEnv *env, const char *s) {
+    jsize n = s ? (jsize) strnlen(s, 1 << 24) : 0;
+    jbyteArray bytes = env->NewByteArray(n);
+    if (!bytes) return nullptr;
+    if (n) env->SetByteArrayRegion(bytes, 0, n, reinterpret_cast<const jbyte *>(s));
+    jclass str = env->FindClass("java/lang/String");
+    jmethodID ctor = env->GetMethodID(str, "<init>", "([BLjava/lang/String;)V");
+    jstring charset = env->NewStringUTF("UTF-8");
+    auto out = static_cast<jstring>(env->NewObject(str, ctor, bytes, charset));
+    env->DeleteLocalRef(bytes);
+    env->DeleteLocalRef(charset);
+    env->DeleteLocalRef(str);
+    return out;
+}
+
+bool validPage(ddjvu_document_t *doc, int page) {
+    return page >= 0 && page < ddjvu_document_get_pagenum(doc);
+}
+
 void flattenOutline(miniexp_t node, int depth, ddjvu_document_t *doc,
                     std::vector<std::string> &titles, std::vector<int> &pages, std::vector<int> &depths) {
-    for (; miniexp_consp(node); node = miniexp_cdr(node)) {
+    if (depth > kMaxDepth) return;
+    for (; miniexp_consp(node) && titles.size() < kMaxItems; node = miniexp_cdr(node)) {
         miniexp_t item = miniexp_car(node);
         if (!miniexp_consp(item) || !miniexp_stringp(miniexp_car(item))) continue;
         const char *title = miniexp_to_str(miniexp_car(item));
@@ -52,6 +78,7 @@ void flattenOutline(miniexp_t node, int depth, ddjvu_document_t *doc,
                     }
                 }
                 if (page < 0) page = atoi(target) - 1;
+                if (!validPage(doc, page)) page = -1;
             }
         }
         titles.emplace_back(title ? title : "");
@@ -99,7 +126,7 @@ Java_dev_mainstein_openshelf_reader_Djvu_nativePageCount(JNIEnv *, jclass, jlong
 JNIEXPORT jintArray JNICALL
 Java_dev_mainstein_openshelf_reader_Djvu_nativePageInfo(JNIEnv *env, jclass, jlong handle, jint page) {
     auto *d = reinterpret_cast<Doc *>(handle);
-    if (!d) return nullptr;
+    if (!d || !validPage(d->doc, page)) return nullptr;
     ddjvu_pageinfo_t info;
     ddjvu_status_t st;
     while ((st = ddjvu_document_get_pageinfo(d->doc, page, &info)) < DDJVU_JOB_OK) drain(d->ctx, true);
@@ -118,6 +145,7 @@ Java_dev_mainstein_openshelf_reader_Djvu_nativeRender(JNIEnv *env, jclass, jlong
     if (!d) return JNI_FALSE;
     AndroidBitmapInfo bi;
     if (AndroidBitmap_getInfo(env, bitmap, &bi) < 0 || bi.format != ANDROID_BITMAP_FORMAT_RGBA_8888) return JNI_FALSE;
+    if (!validPage(d->doc, pageNo) || fullW <= 0 || fullH <= 0 || fullW > 32768 || fullH > 32768 || x < 0 || y < 0) return JNI_FALSE;
     ddjvu_page_t *page = ddjvu_page_create_by_pageno(d->doc, pageNo);
     if (!page) return JNI_FALSE;
     if (!waitPage(d->ctx, page)) { ddjvu_page_release(page); return JNI_FALSE; }
@@ -152,7 +180,7 @@ Java_dev_mainstein_openshelf_reader_Djvu_nativeRender(JNIEnv *env, jclass, jlong
 JNIEXPORT jstring JNICALL
 Java_dev_mainstein_openshelf_reader_Djvu_nativePageText(JNIEnv *env, jclass, jlong handle, jint page) {
     auto *d = reinterpret_cast<Doc *>(handle);
-    if (!d) return env->NewStringUTF("");
+    if (!d || !validPage(d->doc, page)) return env->NewStringUTF("");
     miniexp_t r;
     while ((r = ddjvu_document_get_pagetext(d->doc, page, "page")) == miniexp_dummy) drain(d->ctx, true);
     std::string out;
@@ -171,7 +199,7 @@ Java_dev_mainstein_openshelf_reader_Djvu_nativePageText(JNIEnv *env, jclass, jlo
         }
     }
     ddjvu_miniexp_release(d->doc, r);
-    return env->NewStringUTF(out.c_str());
+    return toJString(env, out.c_str());
 }
 
 // Outline flattened into parallel arrays: titles, then an int array of page/depth pairs.
@@ -194,7 +222,11 @@ Java_dev_mainstein_openshelf_reader_Djvu_nativeOutline(JNIEnv *env, jclass, jlon
         if (n) env->SetIntArrayRegion(out, 0, (jsize) flat.size(), flat.data());
     }
     jobjectArray arr = env->NewObjectArray((jsize) n, strClass, nullptr);
-    for (size_t i = 0; i < n; i++) env->SetObjectArrayElement(arr, (jsize) i, env->NewStringUTF(titles[i].c_str()));
+    for (size_t i = 0; i < n; i++) {
+        jstring t = toJString(env, titles[i].c_str());
+        env->SetObjectArrayElement(arr, (jsize) i, t);
+        env->DeleteLocalRef(t);
+    }
     return arr;
 }
 

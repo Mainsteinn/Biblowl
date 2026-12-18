@@ -111,10 +111,12 @@ class Drive(private val token: String) {
         return out
     }
 
-    fun download(id: String): ByteArray = open("$api/files/$id?alt=media").check().inputStream.use { it.readBytes() }
+    /** Sync documents are small; anything bigger is not ours. */
+    fun download(id: String): ByteArray =
+        open("$api/files/${checkId(id)}?alt=media").check().inputStream.use { dev.mainstein.openshelf.convert.Limits.read(it, 32L * 1024 * 1024) }
 
-    fun downloadTo(id: String, target: File) = open("$api/files/$id?alt=media").check().inputStream.use { inp ->
-        target.outputStream().use { inp.copyTo(it) }
+    fun downloadTo(id: String, target: File) = open("$api/files/${checkId(id)}?alt=media").check().inputStream.use { inp ->
+        target.outputStream().use { dev.mainstein.openshelf.convert.Limits.copy(inp, it, dev.mainstein.openshelf.convert.Limits.FILE) }
     }
 
     fun folder(name: String): String {
@@ -144,7 +146,7 @@ class Drive(private val token: String) {
 
     /** Replaces a file's content. */
     fun update(id: String, mime: String, size: Long, data: () -> InputStream): DriveFile {
-        val start = open("$upload/files/$id?uploadType=resumable&fields=id,name,modifiedTime,size", "PATCH", "application/json; charset=UTF-8")
+        val start = open("$upload/files/${checkId(id)}?uploadType=resumable&fields=id,name,modifiedTime,size", "PATCH", "application/json; charset=UTF-8")
         start.setRequestProperty("X-Upload-Content-Type", mime)
         start.outputStream.use { it.write("{}".toByteArray()) }
         val location = start.check().getHeaderField("Location") ?: throw IOException("Drive gave no upload address")
@@ -153,7 +155,9 @@ class Drive(private val token: String) {
     }
 
     private fun put(location: String, mime: String, size: Long, data: () -> InputStream): DriveFile {
-        val c = (URL(location).openConnection() as HttpURLConnection).apply {
+        val target = URL(location)
+        if (target.protocol != "https" || !target.host.endsWith(".googleapis.com")) throw IOException("Unexpected upload address")
+        val c = (target.openConnection() as HttpURLConnection).apply {
             requestMethod = "PUT"; doOutput = true
             setRequestProperty("Content-Type", mime)
             setFixedLengthStreamingMode(size)
@@ -172,9 +176,16 @@ class Drive(private val token: String) {
         update(id, mime, bytes.size.toLong()) { bytes.inputStream() }
 
     fun trash(id: String) {
-        val c = open("$api/files/$id", "PATCH", "application/json; charset=UTF-8")
+        val c = open("$api/files/${checkId(id)}", "PATCH", "application/json; charset=UTF-8")
         c.outputStream.use { it.write("{\"trashed\":true}".toByteArray()) }
         try { c.check() } catch (e: HttpError) { if (e.code != 404) throw e }
         c.disconnect()
+    }
+
+    companion object {
+        /** Drive file ids are URL-safe tokens; anything else (from a tampered sync file) is refused. */
+        fun validId(id: String) = id.length in 1..200 && id.all { it.isLetterOrDigit() && it.code < 128 || it == '-' || it == '_' }
+
+        fun checkId(id: String): String { if (!validId(id)) throw IOException("Bad Drive file id"); return id }
     }
 }

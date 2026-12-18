@@ -317,7 +317,7 @@ GURL::beautify_path(GUTF8String xurl)
   }
 #endif
   // Process /../
-  while((ptr=strstr(start, "/../")))
+  while((ptr=strstr(start, "/../")) && (ptr > start))
   {
     for(char * ptr1=ptr-1;(ptr1>=start);ptr1--)
     {
@@ -1846,7 +1846,7 @@ GURL::expand_name(const GUTF8String &xfname, const char *from)
       char* s2=s;//MBCS DBCS
       for(;*s;s++) 
         EMPTY_LOOP;
-	  if (s > string_buffer && s[-1] != slash && s[-1] != backslash)
+      if (s > string_buffer && s[-1] != slash && s[-1] != backslash)
         *s++ = backslash;
       while (*fname && (*fname!= slash) && (*fname!=backslash))
       {

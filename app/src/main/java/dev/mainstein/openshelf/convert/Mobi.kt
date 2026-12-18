@@ -109,7 +109,7 @@ class Mobi(private val data: ByteArray) {
 
         // Text
         val huff = if (h.compression == 17480) Huff(h) else null
-        val out = java.io.ByteArrayOutputStream(maxOf(h.textLength, 1024))
+        val out = java.io.ByteArrayOutputStream(h.textLength.coerceIn(1024, 16 * 1024 * 1024))
         for (i in 1..h.textRecords) {
             val idx = h.base + i
             if (idx >= recordOffsets.size) break
@@ -122,6 +122,8 @@ class Mobi(private val data: ByteArray) {
                     else -> error("Unsupported compression ${h.compression}")
                 },
             )
+            // The header's sizes are not trusted: stop a file that expands without end.
+            if (out.size() > Limits.ENTRY) error("Book text is too large")
         }
         var raw = out.toByteArray()
         if (h.textLength in 1 until raw.size) raw = raw.copyOf(h.textLength)
@@ -283,6 +285,8 @@ class Mobi(private val data: ByteArray) {
                     while (code < mincode[codelen]) codelen++
                     maxc = maxcode[codelen]
                 }
+                // A zero or oversized code length would loop forever or read past the tables.
+                if (codelen !in 1..32) error("Bad HUFF code")
                 n -= codelen
                 bitsLeft -= codelen
                 if (bitsLeft < 0) break
@@ -296,6 +300,7 @@ class Mobi(private val data: ByteArray) {
                     v
                 }
                 out.write(bytes)
+                if (out.size() > MAX_RECORD) error("HUFF record expands too much")
             }
             return out.toByteArray()
         }
@@ -308,6 +313,9 @@ class Mobi(private val data: ByteArray) {
     }
 
     companion object {
+        /** A text record holds about 4 KB; nested dictionary phrases must not blow it up beyond this. */
+        private const val MAX_RECORD = 1 shl 20
+
         fun palmDoc(src: ByteArray): ByteArray {
             var out = ByteArray(maxOf(4096, src.size * 2))
             var n = 0

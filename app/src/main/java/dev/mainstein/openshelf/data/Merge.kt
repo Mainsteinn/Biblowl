@@ -4,9 +4,22 @@ package dev.mainstein.openshelf.data
 object Merge {
 
     fun library(a: Library, b: Library) = Library(
-        books = byId(a.books.filter { Store.validId(it.id) }, b.books.filter { Store.validId(it.id) }, { it.id }, { it.updatedAt }),
+        books = byId(a.books.mapNotNull(::sane), b.books.mapNotNull(::sane), { it.id }, { it.updatedAt }),
         collections = byId(a.collections, b.collections, { it.id }, { it.updatedAt }),
     )
+
+    /**
+     * Drops or repairs entries that could not have come from this app: a bad id or format would end up
+     * in file names, and a bad Drive id in request URLs.
+     */
+    fun sane(b: Book): Book? {
+        if (!Store.validId(b.id)) return null
+        if (b.format !in dev.mainstein.openshelf.data.Importer.SUPPORTED && b.format != "djvu") return null
+        return b.copy(
+            driveFile = b.driveFile?.takeIf { dev.mainstein.openshelf.sync.Drive.validId(it) },
+            driveCover = b.driveCover?.takeIf { dev.mainstein.openshelf.sync.Drive.validId(it) },
+        )
+    }
 
     fun state(a: BookState, b: BookState) = BookState(
         id = a.id,

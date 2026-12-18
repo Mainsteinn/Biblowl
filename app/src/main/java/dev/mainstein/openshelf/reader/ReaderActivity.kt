@@ -295,7 +295,10 @@ class ReaderActivity : AppCompatActivity() {
 
     private inner class Listener : EpubNavigatorFragment.Listener, PdfNavigatorFragment.Listener, ImageNavigatorFragment.Listener {
         override fun onExternalLinkActivated(url: AbsoluteUrl) {
-            runCatching { startActivity(Intent(Intent.ACTION_VIEW, url.toString().toUri())) }
+            // Links inside a book only open web pages or mail; never other apps' deep links or local files.
+            val uri = url.toString().toUri()
+            if (uri.scheme?.lowercase() !in setOf("http", "https", "mailto")) return
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)) }
         }
     }
 

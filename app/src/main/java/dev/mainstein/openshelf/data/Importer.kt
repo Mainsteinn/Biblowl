@@ -24,6 +24,7 @@ import dev.mainstein.openshelf.reader.Publications
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.readium.r2.shared.publication.services.cover
+import dev.mainstein.openshelf.convert.Limits
 import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
@@ -40,7 +41,8 @@ class Importer(private val context: Context, private val store: Store, private v
         val name = displayName(uri)
         val tmp = File(context.cacheDir, "import-" + System.nanoTime())
         try {
-            context.contentResolver.openInputStream(uri)!!.use { inp -> tmp.outputStream().use { inp.copyTo(it) } }
+            val inp = context.contentResolver.openInputStream(uri) ?: error("Cannot read $name")
+            inp.use { tmp.outputStream().use { out -> Limits.copy(it, out, Limits.FILE) } }
             importFile(tmp, name, source)
         } finally {
             tmp.delete()
@@ -95,6 +97,7 @@ class Importer(private val context: Context, private val store: Store, private v
             "zip" -> original.copyTo(target, overwrite = true)
             "cbr" -> cbrToCbz(original, target)
             else -> {
+                if (original.length() > Limits.ENTRY) error("File is too large to convert")
                 val bytes = original.readBytes()
                 converted = when (format) {
                     "mobi", "azw", "azw3", "prc", "kf8" -> Mobi(bytes).convert(name)
