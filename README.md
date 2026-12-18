@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-B4532A">
+  <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-1F3A5F">
   <img alt="Formats" src="https://img.shields.io/badge/formats-12-2F5D62">
   <img alt="License GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-6B6152">
 </p>
