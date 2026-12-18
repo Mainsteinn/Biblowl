@@ -17,11 +17,16 @@ import java.io.ByteArrayInputStream
  */
 object Sanitizer {
     /** Content-Security-Policy added to every document, so the page can only reach the book and the reader's assets. */
-    const val CSP = "default-src 'self' https://readium_assets data: blob:; " +
-        "script-src 'self' https://readium_assets 'unsafe-inline' 'unsafe-eval'; " +
-        "style-src 'self' https://readium_assets 'unsafe-inline'; " +
+    // Host sources cannot name the reader's own asset host (readium_assets: underscores are not valid in CSP),
+    // so scripts, styles and fonts allow https; the sanitizer has already removed every outside reference to them.
+    // Images, media and requests stay limited to the book itself.
+    const val CSP = "default-src 'self' data: blob:; " +
+        "script-src 'self' https: 'unsafe-inline' 'unsafe-eval'; " +
+        "style-src 'self' https: 'unsafe-inline'; " +
+        "font-src 'self' https: data:; " +
+        "img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'none'; " +
         "object-src 'none'; frame-src 'none'; child-src 'none'; worker-src 'none'; " +
-        "form-action 'none'; base-uri 'none'; connect-src 'none'"
+        "form-action 'none'; base-uri 'none'"
 
     private val dropElements = setOf(
         "script", "iframe", "frame", "frameset", "embed", "base", "portal",
