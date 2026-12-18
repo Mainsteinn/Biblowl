@@ -69,7 +69,7 @@ fun SettingsScreen(host: MainActivity) {
                             when {
                                 syncing -> S.syncing
                                 sync.lastError.isNotEmpty() -> S.syncFailed(sync.lastError)
-                                sync.lastSync > 0 -> S.lastSynced(DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(sync.lastSync)))
+                                sync.lastSync > 0 -> S.lastSynced(DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, dev.mainstein.openshelf.Lang.locale).format(Date(sync.lastSync)))
                                 else -> S.notSyncedYet
                             },
                             fontSize = 13.sp,

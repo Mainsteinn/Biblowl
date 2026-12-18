@@ -46,11 +46,14 @@ object Export {
     }
 
     private fun percent(p: Double) = "%${(p * 100).toInt()}"
-    private fun date(t: Long) = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(t))
+    private fun date(t: Long) = DateFormat.getDateInstance(DateFormat.MEDIUM, dev.mainstein.openshelf.Lang.locale).format(Date(t))
 
     fun shareFile(context: Context, name: String, mime: String, write: (File) -> Unit) {
         val dir = File(context.cacheDir, "share").apply { mkdirs() }
-        val f = File(dir, name.replace(Regex("[\\\\/:*?\"<>|]"), " "))
+        // File names are limited to 255 bytes; keep the extension when shortening long titles.
+        val ext = name.substringAfterLast('.', "")
+        val base = name.substringBeforeLast('.').replace(Regex("[\\\\/:*?\"<>|]"), " ").take(80).trim()
+        val f = File(dir, if (ext.isEmpty()) base else "$base.$ext")
         write(f)
         val uri = FileProvider.getUriForFile(context, context.packageName + ".files", f)
         val send = Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri)

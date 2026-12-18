@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -109,7 +110,7 @@ fun ReaderOverlay(a: ReaderActivity) {
         if (!ui.loading && !ui.chrome) BrightnessEdge(a, settings)
 
         if (!ui.loading && !ui.chrome && !ui.ttsActive && !ui.autoScroll && ui.locator != null) {
-            val ink = if (dark) Color(0x99E9E1D3) else Color(0x991E1B16)
+            val ink = if (dark) Color(0x99E6ECF3) else Color(0x9914202E)
             Row(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -140,7 +141,7 @@ fun ReaderOverlay(a: ReaderActivity) {
         }
 
         ui.brightnessHint?.let { v ->
-            Surface(Modifier.align(Alignment.Center), shape = RoundedCornerShape(20.dp), color = Color(0xCC1E1B16)) {
+            Surface(Modifier.align(Alignment.Center), shape = RoundedCornerShape(20.dp), color = Color(0xCC14202E)) {
                 Row(Modifier.padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Sun, null, tint = Color.White, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
@@ -288,30 +289,61 @@ private fun BottomBar(a: ReaderActivity) {
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Slider(
-                value = dragging ?: a.progressOf(ui.locator).toFloat(),
-                onValueChange = { dragging = it },
-                onValueChangeFinished = { dragging?.let { a.goToProgress(it.toDouble()) }; dragging = null },
-            )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                BarButton(Icons.SkipPrev, S.previousChapter) { a.chapter(-1) }
-                BarButton(Icons.Toc, S.contents) { ui.panel = Panel.Contents }
-                BarButton(Icons.Search, S.search) { ui.panel = Panel.Search }
-                BarButton(Icons.TextSize, S.display) { ui.panel = Panel.Display }
-                BarButton(Icons.SkipNext, S.nextChapter) { a.chapter(1) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (a.hasChapters) IconButton({ a.chapter(-1) }) { Icon(Icons.SkipPrev, S.previousChapter, Modifier.size(22.dp)) }
+                ThinSlider(
+                    value = dragging ?: a.progressOf(ui.locator).toFloat(),
+                    onValueChange = { dragging = it },
+                    modifier = Modifier.weight(1f),
+                    onValueChangeFinished = { dragging?.let { a.goToProgress(it.toDouble()) }; dragging = null },
+                )
+                if (a.hasChapters) IconButton({ a.chapter(1) }) { Icon(Icons.SkipNext, S.nextChapter, Modifier.size(22.dp)) }
+            }
+            Row(Modifier.fillMaxWidth()) {
+                BarButton(Icons.Toc, S.contents, Modifier.weight(1f)) { ui.panel = Panel.Contents }
+                BarButton(Icons.Search, S.search, Modifier.weight(1f)) { ui.panel = Panel.Search }
+                BarButton(Icons.TextSize, S.display, Modifier.weight(1f)) { ui.panel = Panel.Display }
             }
         }
     }
 }
 
+/** Slider with a slim track and a round thumb. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun BarButton(icon: ImageVector, label: String, onClick: () -> Unit) {
+fun ThinSlider(
+    value: Float, onValueChange: (Float) -> Unit, modifier: Modifier = Modifier,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f, onValueChangeFinished: (() -> Unit)? = null,
+) {
+    val colors = androidx.compose.material3.SliderDefaults.colors(
+        thumbColor = MaterialTheme.colorScheme.primary,
+        activeTrackColor = MaterialTheme.colorScheme.primary,
+        inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant,
+    )
+    val state = remember(valueRange) { androidx.compose.material3.SliderState(value = value, trackRange = valueRange) }
+    androidx.compose.runtime.SideEffect { if (state.value != value) state.value = value }
+    Slider(
+        state = state,
+        onValueChange = { state.value = it; onValueChange(it) },
+        modifier = modifier, onValueChangeFinished = onValueChangeFinished, colors = colors,
+        thumb = { _ -> androidx.compose.foundation.layout.Box(Modifier.size(18.dp).clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.primary)) },
+        track = { st ->
+            androidx.compose.material3.SliderDefaults.Track(
+                sliderState = st, modifier = Modifier.height(4.dp), colors = colors,
+                drawStopIndicator = null, thumbTrackGapSize = 0.dp,
+            )
+        },
+    )
+}
+
+@Composable
+private fun BarButton(icon: ImageVector, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(
-        Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 6.dp),
+        modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(icon, null, Modifier.size(22.dp))
-        Text(label, style = MaterialTheme.typography.labelSmall)
+        Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 
@@ -570,13 +602,13 @@ private fun DisplaySheet(a: ReaderActivity, s: ReaderSettings) {
             if (s.brightness >= 0) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Sun, null, Modifier.size(18.dp))
-                    Slider(s.brightness, { v -> a.updateSettings { it.copy(brightness = v) } }, Modifier.padding(start = 12.dp), valueRange = 0.01f..1f)
+                    ThinSlider(s.brightness, { v -> a.updateSettings { it.copy(brightness = v) } }, Modifier.padding(start = 12.dp), valueRange = 0.01f..1f)
                 }
             }
             Text(S.warmth, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Moon, null, Modifier.size(18.dp))
-                Slider(s.warmth, { v -> a.updateSettings { it.copy(warmth = v) } }, Modifier.padding(start = 12.dp))
+                ThinSlider(s.warmth, { v -> a.updateSettings { it.copy(warmth = v) } }, Modifier.padding(start = 12.dp))
             }
             Text(S.brightnessHint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

@@ -124,7 +124,7 @@ class Store(root: File) {
         if (dirty.removeAll(ids)) saveDirty()
     }
 
-    private fun markStateDirty(id: String) = synchronized(states) {
+    fun markStateDirty(id: String) = synchronized(states) {
         if (dirty.add(id)) saveDirty()
     }
 

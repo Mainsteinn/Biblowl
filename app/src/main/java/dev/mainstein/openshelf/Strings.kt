@@ -281,7 +281,7 @@ object Turkish : Strings() {
     override fun yearlyGoal(year: Int) = "$year okuma hedefi"
     override val booksWord = "kitap"
     override val hoursTotal = "toplam saat"
-    override fun hoursThisYear(year: Int) = "saat, $year"
+    override fun hoursThisYear(year: Int) = "saat ($year)"
     override val pagesTurned = "çevrilen sayfa"
     override val finishedThisYear = "Bu yıl bitenler"
     override val dayStreak = "gün üst üste"
@@ -418,14 +418,23 @@ object Lang {
     fun pick(setting: String): Strings = when (setting) {
         "tr" -> Turkish
         "en" -> english
-        else -> if (Locale.getDefault().language == "tr") Turkish else english
+        else -> if (systemLocale.language == "tr") Turkish else english
     }
+
+    /** Locale for dates and day names: follows the chosen interface language. */
+    var locale: Locale = systemLocale
+        private set
 
     /** Returns true when the language changed. */
     fun apply(setting: String): Boolean {
         val next = pick(setting)
         // Dates and day names follow the chosen interface language.
-        Locale.setDefault(when (setting) { "tr" -> Locale.forLanguageTag("tr-TR"); "en" -> if (systemLocale.language == "en") systemLocale else Locale.US; else -> systemLocale })
+        locale = when (setting) {
+            "tr" -> Locale.forLanguageTag("tr-TR")
+            "en" -> if (systemLocale.language == "en") systemLocale else Locale.US
+            else -> systemLocale
+        }
+        Locale.setDefault(locale)
         if (next === current) return false
         current = next
         return true

@@ -95,7 +95,7 @@ fun StatsScreen() {
                         Box(Modifier.fillMaxWidth().height((88f * v / weekMax).dp.coerceAtLeast(3.dp)).clip(RoundedCornerShape(4.dp))
                             .background(if (d == today) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary.copy(alpha = 0.55f)))
                         Spacer(Modifier.height(4.dp))
-                        Text(d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()), fontSize = 10.sp)
+                        Text(d.dayOfWeek.getDisplayName(TextStyle.SHORT, dev.mainstein.openshelf.Lang.locale), fontSize = 10.sp)
                     }
                 }
             }

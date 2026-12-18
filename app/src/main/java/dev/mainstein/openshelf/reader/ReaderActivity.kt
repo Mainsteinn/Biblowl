@@ -27,6 +27,7 @@ import androidx.fragment.app.commitNow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.repeatOnLifecycle
 import dev.mainstein.openshelf.App
 import dev.mainstein.openshelf.S
@@ -162,7 +163,8 @@ class ReaderActivity : AppCompatActivity() {
         warmth = View(this).apply { isClickable = false; isFocusable = false }
         val overlay = ComposeView(this).apply {
             setContent {
-                val dark = settings.theme == "dark" || settings.theme == "oled"
+                val live by store.settings.collectAsState()
+                val dark = live.theme == "dark" || live.theme == "oled"
                 ShelfTheme(if (dark) "dark" else "light") { ReaderOverlay(this@ReaderActivity) }
             }
         }
@@ -415,34 +417,52 @@ class ReaderActivity : AppCompatActivity() {
         go(b)
     }
 
+    /** Page number of a locator: its position, or the "page=N" fragment PDF outlines use. */
+    private fun pageOf(l: Locator): Int? = l.locations.position
+        ?: l.locations.fragments.firstNotNullOfOrNull { f -> f.substringAfter("page=", "").toIntOrNull() }
+
+    /** Chapter start pages for page-based books (PDF, DjVu), from their outline; null when there is none. */
+    private fun chapterStarts(): List<Pair<Int, Locator>>? =
+        if (format == "epub") null
+        else ui.toc.mapNotNull { e -> e.locator?.let { l -> pageOf(l)?.let { it to l } } }
+            .distinctBy { it.first }.sortedBy { it.first }.takeIf { it.isNotEmpty() }
+
+    /** Whether previous/next chapter makes sense for this book. */
+    val hasChapters: Boolean get() = when (format) {
+        "epub" -> (publication?.readingOrder?.size ?: 0) > 1
+        "cbz" -> false
+        else -> chapterStarts() != null
+    }
+
     /** Pages left in the current chapter, when the book has page positions. */
     fun chapterPagesLeft(): Int? {
         val loc = ui.locator ?: return null
-        djvu?.let { d ->
-            val next = d.toc().map { it.locator?.locations?.position ?: 0 }.filter { it > (loc.locations.position ?: 0) }.minOrNull() ?: (d.pageCount + 1)
-            return (next - (loc.locations.position ?: 0) - 1).coerceAtLeast(0)
-        }
         val pos = loc.locations.position ?: return null
-        if (positions.isEmpty()) return null
-        return positions.count { it.href == loc.href && (it.locations.position ?: 0) > pos }
+        if (format == "epub") {
+            if (positions.isEmpty()) return null
+            return positions.count { it.href == loc.href && (it.locations.position ?: 0) > pos }
+        }
+        val starts = chapterStarts() ?: return null
+        val next = starts.firstOrNull { it.first > pos }?.first ?: (ui.pages + 1)
+        return (next - pos - 1).coerceAtLeast(0)
     }
 
     fun chapter(step: Int) {
         val loc = ui.locator ?: return
-        val d = djvu
-        if (d != null) {
-            val starts = d.toc().mapNotNull { it.locator }.sortedBy { it.locations.position ?: 0 }
-            val cur = loc.locations.position ?: 1
-            val target = if (step > 0) starts.firstOrNull { (it.locations.position ?: 0) > cur }
-            else starts.lastOrNull { (it.locations.position ?: 0) < cur }
-            target?.let { jump(it) }
+        if (format == "epub") {
+            val pub = publication ?: return
+            val order = pub.readingOrder
+            val i = order.indexOfFirst { it.url() == loc.href }
+            if (i < 0) return
+            val link = order.getOrNull(i + step) ?: return
+            pub.locatorFromLink(link)?.let { jump(it) }
             return
         }
-        val pub = publication ?: return
-        val order = pub.readingOrder
-        val i = order.indexOfFirst { it.url() == loc.href }
-        val link = order.getOrNull(i + step) ?: return
-        pub.locatorFromLink(link)?.let { jump(it) }
+        val starts = chapterStarts() ?: return
+        val cur = loc.locations.position ?: return
+        val target = if (step > 0) starts.firstOrNull { it.first > cur }
+        else starts.lastOrNull { it.first < cur }
+        target?.let { jump(it.second) }
     }
 
     fun goToProgress(p: Double) {
@@ -763,6 +783,10 @@ class ReaderActivity : AppCompatActivity() {
                     ui.results = out.toList()
                 }
                 it.close()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ui.message = S.searchUnavailable
             } finally {
                 ui.searching = false
             }

@@ -12,8 +12,8 @@ class LangTest {
 
     @Test fun dayNamesFollowChosenLanguage() {
         Lang.apply("tr")
-        assertEquals("Pzt", DayOfWeek.MONDAY.getDisplayName(TextStyle.SHORT, Locale.getDefault()))
+        assertEquals("Pzt", DayOfWeek.MONDAY.getDisplayName(TextStyle.SHORT, Lang.locale))
         Lang.apply("en")
-        assertEquals("Mon", DayOfWeek.MONDAY.getDisplayName(TextStyle.SHORT, Locale.getDefault()))
+        assertEquals("Mon", DayOfWeek.MONDAY.getDisplayName(TextStyle.SHORT, Lang.locale))
     }
 }

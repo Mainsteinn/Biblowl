@@ -47,12 +47,15 @@ class Sync(private val context: Context, private val store: Store) {
     suspend fun run(): Result<Unit> = mutex.withLock {
         if (!enabled) return Result.success(Unit)
         _running.value = true
+        // Clear the flag before syncing, so that edits made while the sync runs mark it dirty again.
+        val wasDirty = store.sync.value.dirty
+        store.updateSync { it.copy(dirty = false) }
         try {
-            withContext(Dispatchers.IO) { syncOnce(Drive(DriveAuth.token(context))) }
-            store.updateSync { it.copy(lastSync = Store.now(), lastError = "", dirty = false) }
+            withContext(Dispatchers.IO) { syncOnce(Drive(DriveAuth.token(context)), wasDirty) }
+            store.updateSync { it.copy(lastSync = Store.now(), lastError = "") }
             Result.success(Unit)
         } catch (e: Exception) {
-            store.updateSync { it.copy(lastError = e.message ?: e.javaClass.simpleName) }
+            store.updateSync { it.copy(lastError = e.message ?: e.javaClass.simpleName, dirty = it.dirty || wasDirty) }
             Result.failure(e)
         } finally {
             _running.value = false
@@ -62,7 +65,7 @@ class Sync(private val context: Context, private val store: Store) {
     private fun <T> Drive.fetch(f: DriveFile, s: KSerializer<T>): T? =
         runCatching { Store.json.decodeFromString(s, download(f.id).decodeToString()) }.getOrNull()
 
-    private suspend fun syncOnce(drive: Drive) {
+    private suspend fun syncOnce(drive: Drive, dirty: Boolean) {
         val info = store.sync.value
         val folder = info.folderId.ifEmpty { drive.folder(FOLDER).also { id -> store.updateSync { it.copy(folderId = id) } } }
         val remote = drive.list("trashed = false", appData = true).associateBy { it.name }
@@ -85,8 +88,6 @@ class Sync(private val context: Context, private val store: Store) {
             } else if (r != null) seen[name] = RemoteFile(r.id, r.modified)
         }
 
-        val dirty = info.dirty
-
         // Settings and statistics.
         doc("settings.json", ReaderSettings.serializer(), { store.settings.value }, Merge::settings,
             { v -> store.updateSettings(local = false) { v } }, force = dirty && store.settings.value.updatedAt > info.lastSync)
@@ -95,15 +96,21 @@ class Sync(private val context: Context, private val store: Store) {
 
         // Per-book states: download what changed elsewhere, upload what changed here.
         val dirtyStates = store.dirtyStates()
+        // Cleared up front so that edits made during the sync are kept for the next one.
+        store.clearDirtyStates(dirtyStates)
         val stateNames = remote.keys.filter { it.startsWith("book-") && it.endsWith(".json") }.toSet() +
             dirtyStates.map { "book-$it.json" }
         for (name in stateNames) {
             val id = name.removePrefix("book-").removeSuffix(".json")
             if (!Store.validId(id)) continue
-            doc(name, BookState.serializer(), { store.state(id).value }, Merge::state,
-                { v -> store.updateState(id, local = false) { v } }, force = id in dirtyStates)
+            try {
+                doc(name, BookState.serializer(), { store.state(id).value }, Merge::state,
+                    { v -> store.updateState(id, local = false) { v } }, force = id in dirtyStates)
+            } catch (e: Exception) {
+                dirtyStates.forEach(store::markStateDirty)
+                throw e
+            }
         }
-        store.clearDirtyStates(dirtyStates)
 
         // Library first pass: learn about books added on other devices.
         doc("library.json", Library.serializer(), { store.library.value }, Merge::library,
@@ -111,17 +118,21 @@ class Sync(private val context: Context, private val store: Store) {
 
         // Book files and covers.
         var libraryChanged = false
+        var failed: Exception? = null
         for (book in store.library.value.books) {
             if (book.deleted) {
                 if (book.driveFile != null) {
-                    drive.trash(book.driveFile)
-                    book.driveCover?.let { drive.trash(it) }
+                    // Already gone on Drive is fine; anything else is retried on the next sync.
+                    runCatching { drive.trash(book.driveFile) }
+                    book.driveCover?.let { runCatching { drive.trash(it) } }
                     store.updateLibrary(local = false) { lib -> lib.copy(books = lib.books.map { if (it.id == book.id) it.copy(driveFile = null, driveCover = null) else it }) }
                     libraryChanged = true
                 }
                 continue
             }
             var b = book
+            // One book that fails to upload must not hold back the rest of the shelf.
+            try {
             if (b.driveFile == null) {
                 val original = store.originalFile(b.id)
                 if (original != null) {
@@ -138,6 +149,11 @@ class Sync(private val context: Context, private val store: Store) {
             } else if (b.driveCover != null && !cover.exists()) {
                 runCatching { drive.downloadTo(b.driveCover!!, cover) }.onFailure { cover.delete() }
             }
+            } catch (e: DriveAuth.NeedsSignIn) {
+                throw e
+            } catch (e: Exception) {
+                failed = e
+            }
             if (b != book) {
                 // Drive ids are bookkeeping, not an edit: keep the book's updatedAt.
                 store.updateLibrary(local = false) { lib -> lib.copy(books = lib.books.map { if (it.id == b.id) b else it }) }
@@ -151,6 +167,7 @@ class Sync(private val context: Context, private val store: Store) {
             seen["library.json"] = RemoteFile(f.id, f.modified)
         }
         store.updateSync { it.copy(remote = seen) }
+        failed?.let { throw it }
     }
 
     /** Downloads a synced book that is not on this device yet. */
