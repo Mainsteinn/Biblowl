@@ -17,21 +17,21 @@ import dev.mainstein.openshelf.R
 
 /** "Paper": warm paper ground, ink text, terracotta accent, deep teal second accent. */
 object Paper {
-    val ground = Color(0xFFF6F1E7)
-    val surface = Color(0xFFFFFDF8)
-    val ink = Color(0xFF1E1B16)
-    val muted = Color(0xFF6B6152)
-    val clay = Color(0xFFB4532A)
-    val teal = Color(0xFF2F5D62)
-    val line = Color(0xFFE4DACA)
+    val ground = Color(0xFFF4F6FA)
+    val surface = Color(0xFFFFFFFF)
+    val ink = Color(0xFF14202E)
+    val muted = Color(0xFF5B6778)
+    val clay = Color(0xFF1F3A5F)
+    val teal = Color(0xFF4F86C6)
+    val line = Color(0xFFDCE3EC)
 
-    val nightGround = Color(0xFF15120E)
-    val nightSurface = Color(0xFF211C16)
-    val nightInk = Color(0xFFEFE6D8)
-    val nightMuted = Color(0xFFB3A794)
-    val nightClay = Color(0xFFE3875C)
-    val nightTeal = Color(0xFF86B9BE)
-    val nightLine = Color(0xFF3A3128)
+    val nightGround = Color(0xFF0F1620)
+    val nightSurface = Color(0xFF18212D)
+    val nightInk = Color(0xFFE6ECF3)
+    val nightMuted = Color(0xFF9AA8B9)
+    val nightClay = Color(0xFF8FB6EC)
+    val nightTeal = Color(0xFF6FA3EC)
+    val nightLine = Color(0xFF2A3644)
 }
 
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
@@ -43,22 +43,22 @@ private fun fraunces(weight: Int) = Font(
 val Display = FontFamily(fraunces(600), fraunces(700))
 
 private val light = lightColorScheme(
-    primary = Paper.clay, onPrimary = Paper.surface, primaryContainer = Color(0xFFF3D9C8), onPrimaryContainer = Color(0xFF4A1E0A),
-    secondary = Paper.teal, onSecondary = Paper.surface, secondaryContainer = Color(0xFFD3E4E3), onSecondaryContainer = Color(0xFF0F2A2D),
+    primary = Paper.clay, onPrimary = Color.White, primaryContainer = Color(0xFFD6E2F2), onPrimaryContainer = Color(0xFF0B1E35),
+    secondary = Paper.teal, onSecondary = Color.White, secondaryContainer = Color(0xFFDCE9F8), onSecondaryContainer = Color(0xFF0E2A4A),
     background = Paper.ground, onBackground = Paper.ink, surface = Paper.ground, onSurface = Paper.ink,
-    surfaceVariant = Color(0xFFEDE5D6), onSurfaceVariant = Paper.muted, outline = Color(0xFF9C907E), outlineVariant = Paper.line,
-    surfaceContainerLowest = Paper.surface, surfaceContainerLow = Color(0xFFFBF7EF), surfaceContainer = Color(0xFFF2EBDD),
-    surfaceContainerHigh = Color(0xFFEDE5D6), surfaceContainerHighest = Color(0xFFE7DECD),
+    surfaceVariant = Color(0xFFE7ECF3), onSurfaceVariant = Paper.muted, outline = Color(0xFF8794A6), outlineVariant = Paper.line,
+    surfaceContainerLowest = Paper.surface, surfaceContainerLow = Color(0xFFF9FAFC), surfaceContainer = Color(0xFFEDF1F7),
+    surfaceContainerHigh = Color(0xFFE7ECF3), surfaceContainerHighest = Color(0xFFDFE6EF),
     tertiary = Color(0xFF8A6A2B), error = Color(0xFFB3261E),
 )
 
 private val dark = darkColorScheme(
-    primary = Paper.nightClay, onPrimary = Color(0xFF2B1005), primaryContainer = Color(0xFF5E2A12), onPrimaryContainer = Color(0xFFFFDBCB),
-    secondary = Paper.nightTeal, onSecondary = Color(0xFF0B2427), secondaryContainer = Color(0xFF1F4245), onSecondaryContainer = Color(0xFFCDE7E9),
+    primary = Paper.nightClay, onPrimary = Color(0xFF0B1E35), primaryContainer = Color(0xFF1F3A5F), onPrimaryContainer = Color(0xFFD6E2F2),
+    secondary = Paper.nightTeal, onSecondary = Color(0xFF0B1E35), secondaryContainer = Color(0xFF1E3550), onSecondaryContainer = Color(0xFFDCE9F8),
     background = Paper.nightGround, onBackground = Paper.nightInk, surface = Paper.nightGround, onSurface = Paper.nightInk,
-    surfaceVariant = Color(0xFF2C251E), onSurfaceVariant = Paper.nightMuted, outline = Color(0xFF857A6A), outlineVariant = Paper.nightLine,
-    surfaceContainerLowest = Color(0xFF100D0A), surfaceContainerLow = Color(0xFF1B1712), surfaceContainer = Paper.nightSurface,
-    surfaceContainerHigh = Color(0xFF2A241D), surfaceContainerHighest = Color(0xFF342D25),
+    surfaceVariant = Color(0xFF222D3A), onSurfaceVariant = Paper.nightMuted, outline = Color(0xFF7A889A), outlineVariant = Paper.nightLine,
+    surfaceContainerLowest = Color(0xFF0A0F16), surfaceContainerLow = Color(0xFF131B25), surfaceContainer = Paper.nightSurface,
+    surfaceContainerHigh = Color(0xFF202B38), surfaceContainerHighest = Color(0xFF2A3644),
     tertiary = Color(0xFFD8B46A),
 )
 

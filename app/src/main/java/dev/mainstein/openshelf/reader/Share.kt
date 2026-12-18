@@ -92,10 +92,10 @@ object Share {
     fun card(context: Context, text: String, title: String, author: String, dark: Boolean): Bitmap {
         val w = 1080
         val pad = 96f
-        val bg = if (dark) 0xFF1E1B16.toInt() else 0xFFF6F1E7.toInt()
-        val ink = if (dark) 0xFFF1EADC.toInt() else 0xFF1E1B16.toInt()
+        val bg = if (dark) 0xFF14202E.toInt() else 0xFFF4F6FA.toInt()
+        val ink = if (dark) 0xFFF1EADC.toInt() else 0xFF14202E.toInt()
         val muted = if (dark) 0xFFB9AE9C.toInt() else 0xFF6B6152.toInt()
-        val accent = 0xFFB4532A.toInt()
+        val accent = if (dark) 0xFF8FB6EC.toInt() else 0xFF1F3A5F.toInt()
         val serif = runCatching { Typeface.createFromAsset(context.assets, "fonts/Literata.ttf") }.getOrDefault(Typeface.SERIF)
         val display = runCatching { ResourcesCompat.getFont(context, R.font.fraunces) }.getOrNull() ?: Typeface.SERIF
 

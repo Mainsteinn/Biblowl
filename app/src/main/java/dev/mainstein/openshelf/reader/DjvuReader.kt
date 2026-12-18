@@ -113,7 +113,7 @@ class DjvuController(val doc: Djvu, initial: Int) {
 
 @Composable
 fun DjvuView(ctl: DjvuController, scroll: Boolean, dark: Boolean, onTap: (x: Float, width: Float) -> Unit) {
-    val bg = if (dark) Color(0xFF111111) else Color(0xFFF6F1E7)
+    val bg = if (dark) Color(0xFF111111) else Color(0xFFF4F6FA)
     BoxWithConstraints(Modifier.fillMaxSize().background(bg)) {
         val widthPx = with(LocalDensity.current) { maxWidth.roundToPx() }
         if (scroll) {

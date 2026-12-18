@@ -582,7 +582,7 @@ class ReaderActivity : AppCompatActivity() {
             else -> Theme.LIGHT
         },
         backgroundColor = when (s.theme) {
-            "light" -> RColor(0xFFFFFDF8.toInt())
+            "light" -> RColor(0xFFFFFFFF.toInt())
             "oled" -> RColor(0xFF000000.toInt())
             else -> null
         },
@@ -603,7 +603,7 @@ class ReaderActivity : AppCompatActivity() {
         "sepia" -> 0xFFFAF4E8.toInt()
         "dark" -> 0xFF121212.toInt()
         "oled" -> 0xFF000000.toInt()
-        else -> 0xFFFFFDF8.toInt()
+        else -> 0xFFFFFFFF.toInt()
     }
 
     // ---------------------------------------------------------------- annotations
@@ -773,7 +773,7 @@ class ReaderActivity : AppCompatActivity() {
         jump(hit.locator)
         (navigator as? DecorableNavigator)?.let { nav ->
             lifecycleScope.launch {
-                nav.applyDecorations(listOf(Decoration("search", hit.locator, Decoration.Style.Underline(0xFFB4532A.toInt()))), GROUP_SEARCH)
+                nav.applyDecorations(listOf(Decoration("search", hit.locator, Decoration.Style.Underline(0xFF4F86C6.toInt()))), GROUP_SEARCH)
             }
         }
         hideChrome()
@@ -810,7 +810,7 @@ class ReaderActivity : AppCompatActivity() {
                     nav.location.map { it.utteranceLocator }.distinctUntilChanged().collect { loc ->
                         navigator?.go(loc, animated = false)
                         (navigator as? DecorableNavigator)?.applyDecorations(
-                            listOf(Decoration("tts", loc, Decoration.Style.Highlight(0x55B4532A))), GROUP_TTS,
+                            listOf(Decoration("tts", loc, Decoration.Style.Highlight(0x554F86C6))), GROUP_TTS,
                         )
                         lastInteraction = System.currentTimeMillis()
                     }
