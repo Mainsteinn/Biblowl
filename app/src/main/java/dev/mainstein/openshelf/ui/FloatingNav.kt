@@ -41,25 +41,32 @@ import androidx.compose.ui.unit.sp
 /** Bottom inset that screens add to their scrolling content so it can pass under the floating tab bar. */
 val LocalNavPad = androidx.compose.runtime.staticCompositionLocalOf { 0.dp }
 
-/** Floating tab buttons with nothing between them: content keeps flowing underneath. The active tab grows into a capsule with its label. */
+/** One floating capsule holding the tab buttons; content keeps flowing around and under it. The active tab grows into a pill with its label. */
 @Composable
 fun FloatingNav(tabs: List<Pair<String, ImageVector>>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
-    Row(
-        modifier.navigationBarsPadding().padding(bottom = 14.dp).animateContentSize(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Surface(
+        modifier.navigationBarsPadding().padding(bottom = 14.dp),
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 6.dp,
     ) {
-        tabs.forEachIndexed { i, (label, icon) ->
-            val active = i == selected
-            val bg by animateColorAsState(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh, label = "tab")
-            val fg by animateColorAsState(
-                if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, label = "tabText",
-            )
-            Surface(shape = RoundedCornerShape(28.dp), color = bg, shadowElevation = 0.dp, border = if (active) null else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+        Row(
+            Modifier.padding(6.dp).animateContentSize(),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            tabs.forEachIndexed { i, (label, icon) ->
+                val active = i == selected
+                val bg by animateColorAsState(if (active) MaterialTheme.colorScheme.primary else Color.Transparent, label = "tab")
+                val fg by animateColorAsState(
+                    if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, label = "tabText",
+                )
                 Row(
-                    Modifier.clickable(role = Role.Tab) { onSelect(i) }
+                    Modifier.clip(RoundedCornerShape(50)).background(bg)
+                        .clickable(role = Role.Tab) { onSelect(i) }
                         .semantics { contentDescription = label }
-                        .height(54.dp).padding(horizontal = 16.dp),
+                        .height(48.dp).padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(icon, null, Modifier.size(22.dp), tint = fg)
