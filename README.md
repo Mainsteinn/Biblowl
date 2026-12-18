@@ -55,7 +55,9 @@ Open Shelf has no ads, analytics or accounts of its own. Sync is optional; when 
 <summary>Technical details</summary>
 
 - Kotlin and Jetpack Compose, Android 8.0+ (API 26), targets API 36.
-- Rendering by the [Readium Kotlin Toolkit](https://github.com/readium/kotlin-toolkit) (EPUB, PDF via Pdfium, comics, read aloud, OPDS) and [DjVuLibre](https://djvu.sourceforge.net/) through a small JNI bridge.
+- Rendering by the [Readium Kotlin Toolkit](https://github.com/readium/kotlin-toolkit) (EPUB, comics, read aloud, OPDS), [PDFium](https://pdfium.googlesource.com/pdfium/) and [DjVuLibre](https://djvu.sourceforge.net/). PDF and DjVu files are decoded in an isolated process with no permissions and no access to the app's data.
+- Book pages cannot run scripts or load anything from the internet: scripts, event handlers, embedded frames and remote references are removed before a page is shown, and a strict content security policy backs that up.
+- PDFium comes from the [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries) builds of Chromium's sources; the build pins the archives by SHA-256, and every Gradle dependency is checked against `gradle/verification-metadata.xml`.
 - Converters for MOBI/AZW3 (PalmDOC and HUFF/CDIC), FB2, DOCX, RTF, TXT and HTML are written in Kotlin; CBR is read with junrar.
 - Sync uses only the `drive.file` and `drive.appdata` scopes. Each item merges by last change, so edits made offline on two devices both survive.
 - Releases are built and signed by GitHub Actions from this repository.
@@ -65,4 +67,4 @@ Build it yourself with `./gradlew assembleRelease` (Android SDK and NDK required
 
 ## License
 
-GPL-3.0-or-later. © 2026 Mainstein. Literata and Fraunces are under the SIL Open Font License; DjVuLibre is GPL-2.0-or-later.
+GPL-3.0-or-later. © 2026 Mainstein. Literata and Fraunces are under the SIL Open Font License; DjVuLibre is GPL-2.0-or-later; PDFium and the libraries it bundles are under the licenses in [docs/licenses/pdfium](docs/licenses/pdfium).

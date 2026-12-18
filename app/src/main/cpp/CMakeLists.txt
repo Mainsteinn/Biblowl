@@ -16,3 +16,26 @@ add_library(shelfdjvu SHARED djvu_jni.cpp)
 target_compile_options(shelfdjvu PRIVATE -O2 -fexceptions)
 target_link_libraries(shelfdjvu djvu jnigraphics log)
 target_link_options(shelfdjvu PRIVATE "-Wl,-z,max-page-size=16384")
+
+# PDFium: prebuilt from chromium sources (pdfium-binaries), fetched and checksum-verified by Gradle.
+if(NOT PDFIUM_DIR)
+    message(FATAL_ERROR "PDFIUM_DIR is not set")
+endif()
+if(ANDROID_ABI STREQUAL "arm64-v8a")
+    set(PDFIUM_ABI arm64)
+elseif(ANDROID_ABI STREQUAL "armeabi-v7a")
+    set(PDFIUM_ABI arm)
+elseif(ANDROID_ABI STREQUAL "x86_64")
+    set(PDFIUM_ABI x64)
+elseif(ANDROID_ABI STREQUAL "x86")
+    set(PDFIUM_ABI x86)
+endif()
+add_library(pdfium SHARED IMPORTED)
+set_target_properties(pdfium PROPERTIES
+    IMPORTED_LOCATION ${PDFIUM_DIR}/${PDFIUM_ABI}/lib/libpdfium.so
+    INTERFACE_INCLUDE_DIRECTORIES ${PDFIUM_DIR}/${PDFIUM_ABI}/include)
+
+add_library(shelfpdf SHARED pdf_jni.cpp)
+target_compile_options(shelfpdf PRIVATE -O2 -fexceptions)
+target_link_libraries(shelfpdf pdfium jnigraphics log)
+target_link_options(shelfpdf PRIVATE "-Wl,-z,max-page-size=16384")

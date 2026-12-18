@@ -1,13 +1,11 @@
 -repackageclasses ''
 -allowaccessmodification
 
-# Native DjVu bridge.
+# Native PDF and DjVu bridges.
 -keepclasseswithmembernames,includedescriptorclasses class * { native <methods>; }
 
-# Readium resolves some services and parsers reflectively; pdfium is called from JNI.
+# Readium resolves some services and parsers reflectively.
 -keep class org.readium.** { *; }
--keep class com.shockwave.** { *; }
--keep class io.legere.pdfiumandroid.** { *; }
 -dontwarn org.readium.**
 
 # jsoup and junrar optional integrations.

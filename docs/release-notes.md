@@ -1,10 +1,10 @@
-Open Shelf 1.0.7 — security update
+Open Shelf 1.0.8 — security hardening
 
-- DjVu engine updated to the latest DjVuLibre code, which fixes several memory-safety bugs that malformed files could trigger. The app's own DjVu bridge now checks page numbers and sizes, limits outline depth, and handles unusual text safely.
-- Kindle (MOBI/AZW) conversion stops files that try to expand without end or that contain broken compression tables.
-- Imports, downloads and conversions have size limits, so a hostile or broken file cannot fill the storage or memory.
-- Links inside books only open web pages or e-mail, never other apps or local files.
-- Synced data is checked before use: unexpected file names, formats or Drive ids are ignored, and uploads only go to Google's servers.
-- Your library, notes and sign-in are excluded from cloud backups and device-to-device transfers, and unencrypted network traffic is turned off.
+- New PDF engine: PDFium from Chromium 161 (build 8206) replaces the older PDF library, which dated from 2023 and lacked many security fixes. The build downloads it from a fixed release and checks its SHA-256 checksum, and the third-party jitpack repository is no longer used.
+- PDF and DjVu files are now decoded in an isolated sandbox process that has no permissions, no internet and no access to your library or settings. If a broken or hostile file crashes the decoder, the app keeps running and shows the page as blank.
+- Search now works in PDF books.
+- Book pages can no longer run scripts or load anything from the internet. Scripts, event handlers, embedded frames and plugins, remote images, fonts and stylesheets are removed before a page is shown, and a strict content security policy blocks anything that slips through. Book pages also cannot read other files on the device.
+- The book opener never goes online, and only EPUB and comic archives are accepted by it.
+- Every build dependency is now verified against recorded SHA-256 checksums, and the release workflow runs with read-only access except for the final publishing step.
 
 Requires Android 8.0 or later.

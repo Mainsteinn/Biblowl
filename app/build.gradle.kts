@@ -1,3 +1,6 @@
+import java.net.URI
+import java.security.MessageDigest
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -7,6 +10,52 @@ plugins {
 }
 
 val ksPath: String? = System.getenv("OS_KEYSTORE")
+
+/**
+ * PDFium from the chromium/<version> tag of pdfium-binaries. The archives are pinned by SHA-256, so a
+ * changed or replaced download fails the build instead of reaching the APK.
+ */
+abstract class FetchPdfium : DefaultTask() {
+    @get:Input abstract val version: Property<String>
+    @get:Input abstract val checksums: MapProperty<String, String>
+    @get:OutputDirectory abstract val outputDir: DirectoryProperty
+    @get:Inject abstract val archives: ArchiveOperations
+    @get:Inject abstract val files: FileSystemOperations
+
+    @TaskAction
+    fun fetch() {
+        val root = outputDir.get().asFile
+        for ((abi, sum) in checksums.get()) {
+            val dir = File(root, abi)
+            val stamp = File(dir, ".sha256")
+            if (stamp.isFile && stamp.readText() == sum) continue
+            dir.deleteRecursively()
+            dir.mkdirs()
+            val url = "https://github.com/bblanchon/pdfium-binaries/releases/download/chromium/${version.get()}/pdfium-android-$abi.tgz"
+            val bytes = URI(url).toURL().openStream().use { it.readBytes() }
+            val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+            check(digest == sum) { "PDFium $abi: checksum $digest does not match $sum" }
+            val tgz = File(root, "pdfium-$abi.tgz").apply { writeBytes(bytes) }
+            files.copy { from(archives.tarTree(archives.gzip(tgz))); into(dir) }
+            tgz.delete()
+            stamp.writeText(sum)
+        }
+    }
+}
+
+val pdfiumDir = layout.buildDirectory.dir("pdfium")
+val fetchPdfium = tasks.register<FetchPdfium>("fetchPdfium") {
+    version = "8206"
+    checksums = mapOf(
+        "arm64" to "d8112248d71d55a8a6d95377ae3fb9a683fdc795f29577d41c11fc6d9646ff9f",
+        "arm" to "eaa5d74d15dd9f23c9b3cff1e143bfb4b408b89dde93e7287d962dd02a83dbe8",
+        "x64" to "19d6d72a623590912d43ffddbdc07fc34904d91932c143f2b7829b182a2b9ce0",
+    )
+    outputDir = pdfiumDir
+}
+tasks.matching { it.name.startsWith("configureCMake") || it.name.startsWith("buildCMake") }.configureEach {
+    dependsOn(fetchPdfium)
+}
 
 android {
     namespace = "dev.mainstein.openshelf"
@@ -20,11 +69,13 @@ android {
         minSdk = 26
         targetSdk = 36
         // versionCode = major * 10000 + minor * 100 + patch; CI checks that the two agree.
-        versionCode = 10007
-        versionName = "1.0.7"
+        versionCode = 10008
+        versionName = "1.0.8"
         System.getenv("OS_VERSION_SUFFIX")?.let { versionNameSuffix = it }
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
-        externalNativeBuild { cmake { arguments += listOf("-DANDROID_STL=c++_static") } }
+        externalNativeBuild {
+            cmake { arguments += listOf("-DANDROID_STL=c++_static", "-DPDFIUM_DIR=${pdfiumDir.get().asFile.absolutePath}") }
+        }
     }
 
     externalNativeBuild {
@@ -57,7 +108,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
         isCoreLibraryDesugaringEnabled = true
     }
-    buildFeatures { compose = true; buildConfig = true }
+    buildFeatures { compose = true; buildConfig = true; aidl = true }
     testOptions { unitTests.isIncludeAndroidResources = true }
     dependenciesInfo { includeInApk = false; includeInBundle = false }
     packaging {
@@ -71,7 +122,6 @@ dependencies {
     implementation("org.readium.kotlin-toolkit:readium-streamer:$readium")
     implementation("org.readium.kotlin-toolkit:readium-navigator:$readium")
     implementation("org.readium.kotlin-toolkit:readium-navigator-media-tts:$readium")
-    implementation("org.readium.kotlin-toolkit:readium-adapter-pdfium:$readium")
     implementation("org.readium.kotlin-toolkit:readium-opds:$readium")
 
     val bom = platform("androidx.compose:compose-bom:2026.12.00")

@@ -78,6 +78,13 @@
             android:theme="@style/Theme.OpenShelf.Reader"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density" />
 
+        <!-- PDF and DjVu decoders: an isolated process with no permissions and no access to app data. -->
+        <service
+            android:name=".sandbox.SandboxService"
+            android:exported="false"
+            android:isolatedProcess="true"
+            android:process=":renderer" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

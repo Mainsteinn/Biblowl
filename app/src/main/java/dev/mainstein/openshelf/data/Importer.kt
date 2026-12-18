@@ -19,7 +19,7 @@ import dev.mainstein.openshelf.convert.Html
 import dev.mainstein.openshelf.convert.Mobi
 import dev.mainstein.openshelf.convert.Rtf
 import dev.mainstein.openshelf.convert.Txt
-import dev.mainstein.openshelf.reader.Djvu
+import dev.mainstein.openshelf.sandbox.Sandbox
 import dev.mainstein.openshelf.reader.Publications
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -112,10 +112,13 @@ class Importer(private val context: Context, private val store: Store, private v
             }
         }
         val meta: Meta
-        if (ext == "djvu") {
-            val doc = Djvu.open(target) ?: error("Cannot open $name")
-            doc.use { if (!keepCover && it.pageCount > 0) cover = it.renderPage(0, 600) }
-            meta = Meta(fallbackTitle, "")
+        if (ext == "djvu" || ext == "pdf") {
+            // Decoded in the isolated renderer process only.
+            val doc = Sandbox.open(context, target, ext)
+            meta = doc.use {
+                if (!keepCover) cover = it.render(0, 600)
+                Meta(it.title.ifBlank { fallbackTitle }, it.author)
+            }
         } else {
             val pub = pubs.open(target)
             try {

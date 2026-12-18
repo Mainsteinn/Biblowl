@@ -158,7 +158,7 @@ object Catalogs {
         link.mediaType?.toString()?.contains("fictionbook") == true -> "fb2"
         link.mediaType?.toString()?.startsWith("application/pdf") == true -> "pdf"
         link.mediaType?.toString()?.startsWith("text/plain") == true -> "txt"
-        else -> link.href.toString().substringAfterLast('.', "epub").substringBefore('?').take(5)
+        else -> link.href.toString().substringBefore('?').substringAfterLast('.', "epub").filter { it.isLetterOrDigit() }.take(5).ifEmpty { "epub" }
     }
 }
 

@@ -2,6 +2,9 @@
 // outline, and render a page (or a part of it) straight into an Android bitmap.
 #include <jni.h>
 #include <android/bitmap.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#include <cerrno>
 #include <cstdlib>
 #include <cstring>
 #include <string>
@@ -18,8 +21,16 @@ struct Doc {
 
 void drain(ddjvu_context_t *ctx, bool wait) {
     if (wait) ddjvu_message_wait(ctx);
-    while (ddjvu_message_peek(ctx)) ddjvu_message_pop(ctx);
+    while (const ddjvu_message_t *m = ddjvu_message_peek(ctx)) {
+        // Indirect documents ask for other files; only the single file we were given is ever served.
+        if (m->m_any.tag == DDJVU_NEWSTREAM && m->m_newstream.streamid != 0)
+            ddjvu_stream_close(m->m_any.document, m->m_newstream.streamid, 1);
+        ddjvu_message_pop(ctx);
+    }
 }
+
+// Upper bound for a document read into the decoder.
+constexpr off_t kMaxFile = (off_t) 1 << 30;
 
 bool waitDoc(ddjvu_context_t *ctx, ddjvu_document_t *doc) {
     while (!ddjvu_document_decoding_done(doc)) drain(ctx, true);
@@ -93,13 +104,30 @@ void flattenOutline(miniexp_t node, int depth, ddjvu_document_t *doc,
 extern "C" {
 
 JNIEXPORT jlong JNICALL
-Java_dev_mainstein_openshelf_reader_Djvu_nativeOpen(JNIEnv *env, jclass, jstring jpath) {
-    const char *path = env->GetStringUTFChars(jpath, nullptr);
+Java_dev_mainstein_openshelf_sandbox_DjvuNative_nativeOpen(JNIEnv *, jclass, jint fd) {
+    struct stat st;
+    if (fd < 0 || fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size <= 0 || st.st_size > kMaxFile) {
+        if (fd >= 0) close(fd);
+        return 0;
+    }
     ddjvu_context_t *ctx = ddjvu_context_create("openshelf");
     ddjvu_cache_set_size(ctx, 32 * 1024 * 1024);
-    ddjvu_document_t *doc = ddjvu_document_create_by_filename_utf8(ctx, path, 1);
-    env->ReleaseStringUTFChars(jpath, path);
-    if (!doc || !waitDoc(ctx, doc)) {
+    ddjvu_document_t *doc = ddjvu_document_create(ctx, "file:///book.djvu", 1);
+    bool fed = doc != nullptr;
+    if (doc) {
+        std::vector<char> buf(1 << 20);
+        off_t pos = 0;
+        while (pos < st.st_size) {
+            ssize_t n = pread(fd, buf.data(), buf.size(), pos);
+            if (n < 0 && errno == EINTR) continue;
+            if (n <= 0) { fed = false; break; }
+            ddjvu_stream_write(doc, 0, buf.data(), (unsigned long) n);
+            pos += n;
+        }
+        ddjvu_stream_close(doc, 0, fed ? 0 : 1);
+    }
+    close(fd);
+    if (!doc || !fed || !waitDoc(ctx, doc)) {
         if (doc) ddjvu_document_release(doc);
         ddjvu_context_release(ctx);
         return 0;
@@ -108,7 +136,7 @@ Java_dev_mainstein_openshelf_reader_Djvu_nativeOpen(JNIEnv *env, jclass, jstring
 }
 
 JNIEXPORT void JNICALL
-Java_dev_mainstein_openshelf_reader_Djvu_nativeClose(JNIEnv *, jclass, jlong handle) {
+Java_dev_mainstein_openshelf_sandbox_DjvuNative_nativeClose(JNIEnv *, jclass, jlong handle) {
     auto *d = reinterpret_cast<Doc *>(handle);
     if (!d) return;
     ddjvu_document_release(d->doc);
@@ -117,14 +145,14 @@ Java_dev_mainstein_openshelf_reader_Djvu_nativeClose(JNIEnv *, jclass, jlong han
 }
 
 JNIEXPORT jint JNICALL
-Java_dev_mainstein_openshelf_reader_Djvu_nativePageCount(JNIEnv *, jclass, jlong handle) {
+Java_dev_mainstein_openshelf_sandbox_DjvuNative_nativePageCount(JNIEnv *, jclass, jlong handle) {
     auto *d = reinterpret_cast<Doc *>(handle);
     return d ? ddjvu_document_get_pagenum(d->doc) : 0;
 }
 
 // Returns {width, height, dpi} or null.
 JNIEXPORT jintArray JNICALL
-Java_dev_mainstein_openshelf_reader_Djvu_nativePageInfo(JNIEnv *env, jclass, jlong handle, jint page) {
+Java_dev_mainstein_openshelf_sandbox_DjvuNative_nativePageInfo(JNIEnv *env, jclass, jlong handle, jint page) {
     auto *d = reinterpret_cast<Doc *>(handle);
     if (!d || !validPage(d->doc, page)) return nullptr;
     ddjvu_pageinfo_t info;
@@ -139,7 +167,7 @@ Java_dev_mainstein_openshelf_reader_Djvu_nativePageInfo(JNIEnv *env, jclass, jlo
 
 // Renders the rectangle (x, y, bitmap size) of the page scaled to (fullW, fullH) into the bitmap.
 JNIEXPORT jboolean JNICALL
-Java_dev_mainstein_openshelf_reader_Djvu_nativeRender(JNIEnv *env, jclass, jlong handle, jint pageNo,
+Java_dev_mainstein_openshelf_sandbox_DjvuNative_nativeRender(JNIEnv *env, jclass, jlong handle, jint pageNo,
                                                       jobject bitmap, jint fullW, jint fullH, jint x, jint y) {
     auto *d = reinterpret_cast<Doc *>(handle);
     if (!d) return JNI_FALSE;
@@ -178,7 +206,7 @@ Java_dev_mainstein_openshelf_reader_Djvu_nativeRender(JNIEnv *env, jclass, jlong
 
 // Returns the plain text of a page, or an empty string.
 JNIEXPORT jstring JNICALL
-Java_dev_mainstein_openshelf_reader_Djvu_nativePageText(JNIEnv *env, jclass, jlong handle, jint page) {
+Java_dev_mainstein_openshelf_sandbox_DjvuNative_nativePageText(JNIEnv *env, jclass, jlong handle, jint page) {
     auto *d = reinterpret_cast<Doc *>(handle);
     if (!d || !validPage(d->doc, page)) return env->NewStringUTF("");
     miniexp_t r;
@@ -204,7 +232,7 @@ Java_dev_mainstein_openshelf_reader_Djvu_nativePageText(JNIEnv *env, jclass, jlo
 
 // Outline flattened into parallel arrays: titles, then an int array of page/depth pairs.
 JNIEXPORT jobjectArray JNICALL
-Java_dev_mainstein_openshelf_reader_Djvu_nativeOutline(JNIEnv *env, jclass, jlong handle, jintArray out) {
+Java_dev_mainstein_openshelf_sandbox_DjvuNative_nativeOutline(JNIEnv *env, jclass, jlong handle, jintArray out) {
     auto *d = reinterpret_cast<Doc *>(handle);
     jclass strClass = env->FindClass("java/lang/String");
     if (!d) return env->NewObjectArray(0, strClass, nullptr);

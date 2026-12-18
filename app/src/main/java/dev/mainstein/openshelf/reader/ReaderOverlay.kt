@@ -93,9 +93,9 @@ fun ReaderOverlay(a: ReaderActivity) {
     val dark = settings.theme == "dark" || settings.theme == "oled"
 
     Box(Modifier.fillMaxSize()) {
-        val ctl = a.djvu
+        val ctl = a.paged
         if (ctl != null && !ui.loading) {
-            DjvuView(ctl, settings.scroll, dark) { x, w -> a.tap(x, w) }
+            PageView(ctl, settings.scroll, dark) { x, w -> a.tap(x, w) }
         }
         if (ui.loading || ui.status != null) {
             Box(Modifier.fillMaxSize().background(Color(a.themeBackground(settings.theme))), contentAlignment = Alignment.Center) {

@@ -22,7 +22,11 @@ import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import android.webkit.WebSettings
+import android.webkit.WebView
+import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentContainerView
+import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.commitNow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.Lifecycle
@@ -46,8 +50,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import org.readium.adapter.pdfium.navigator.PdfiumEngineProvider
-import org.readium.adapter.pdfium.navigator.PdfiumPreferences
 import org.readium.navigator.media.tts.AndroidTtsNavigator
 import org.readium.navigator.media.tts.AndroidTtsNavigatorFactory
 import org.readium.navigator.media.tts.TtsNavigator
@@ -56,15 +58,13 @@ import org.readium.r2.navigator.Decoration
 import org.readium.r2.navigator.DecorableNavigator
 import org.readium.r2.navigator.SelectableNavigator
 import org.readium.r2.navigator.VisualNavigator
+import dev.mainstein.openshelf.sandbox.Sandbox
 import org.readium.r2.navigator.epub.EpubNavigatorFactory
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.navigator.epub.EpubPreferences
 import org.readium.r2.navigator.image.ImageNavigatorFragment
 import org.readium.r2.navigator.input.InputListener
 import org.readium.r2.navigator.input.TapEvent
-import org.readium.r2.navigator.pdf.PdfNavigatorFactory
-import org.readium.r2.navigator.pdf.PdfNavigatorFragment
-import org.readium.r2.navigator.preferences.Axis
 import org.readium.r2.navigator.preferences.Color as RColor
 import org.readium.r2.navigator.preferences.ColumnCount
 import org.readium.r2.navigator.preferences.FontFamily
@@ -77,6 +77,7 @@ import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.publication.services.positions
 import org.readium.r2.shared.publication.services.search.search
 import org.readium.r2.shared.util.AbsoluteUrl
+import org.readium.r2.shared.util.Url
 
 data class TocEntry(val title: String, val depth: Int, val locator: Locator?)
 data class SearchHit(val locator: Locator, val before: String, val match: String, val after: String)
@@ -109,12 +110,12 @@ class ReaderUi {
 
 class ReaderModel(app: Application) : AndroidViewModel(app) {
     var publication: Publication? = null
-    var djvu: DjvuController? = null
+    var paged: PageController? = null
     var bookId: String? = null
 
     override fun onCleared() {
         publication?.close()
-        djvu?.close()
+        paged?.close()
     }
 }
 
@@ -129,7 +130,7 @@ class ReaderActivity : AppCompatActivity() {
 
     private var navigator: VisualNavigator? = null
     private val publication get() = model.publication
-    val djvu get() = model.djvu
+    val paged get() = model.paged
     val format get() = book.format.let { Store.readableExt(it) }
     private lateinit var warmth: View
     private lateinit var container: FragmentContainerView
@@ -174,6 +175,9 @@ class ReaderActivity : AppCompatActivity() {
         root.addView(warmth, match, match)
         root.addView(overlay, match, match)
         setContentView(root)
+        supportFragmentManager.registerFragmentLifecycleCallbacks(object : FragmentManager.FragmentLifecycleCallbacks() {
+            override fun onFragmentViewCreated(fm: FragmentManager, f: Fragment, v: View, savedInstanceState: Bundle?) = harden(v)
+        }, true)
 
         applyWindow(settings)
         showSystemBars(false)
@@ -201,11 +205,12 @@ class ReaderActivity : AppCompatActivity() {
         }
         val initial = store.state(book.id).value.position?.let { Marks.locator(it.locator) }
         try {
-            if (format == "djvu") {
-                val ctl = model.djvu ?: DjvuController(
-                    Djvu.open(file) ?: error("DjVu"),
-                    initial?.locations?.position?.minus(1) ?: 0,
-                ).also { model.djvu = it }
+            if (format == "djvu" || format == "pdf") {
+                val ctl = model.paged ?: PageController(
+                    Sandbox.open(this, file, format),
+                    initial?.let { pageOf(it) }?.minus(1) ?: 0,
+                    Url(format)!!,
+                ).also { model.paged = it }
                 ui.toc = ctl.toc()
                 ui.pages = ctl.pageCount
                 ui.loading = false
@@ -255,11 +260,6 @@ class ReaderActivity : AppCompatActivity() {
                 )
                 EpubNavigatorFragment::class.java
             }
-            "pdf" -> {
-                supportFragmentManager.fragmentFactory = PdfNavigatorFactory(pub, PdfiumEngineProvider())
-                    .createFragmentFactory(initial, pdfPreferences(s), listener)
-                PdfNavigatorFragment::class.java
-            }
             else -> {
                 supportFragmentManager.fragmentFactory = ImageNavigatorFragment.createFactory(pub, initial, listener)
                 ImageNavigatorFragment::class.java
@@ -289,11 +289,26 @@ class ReaderActivity : AppCompatActivity() {
         observe(nav.currentLocator)
     }
 
+    /** Book pages may only reach the book itself: no content:// or file:// access, no pop-up windows. */
+    private fun harden(v: View) {
+        if (v is WebView) {
+            v.settings.apply {
+                allowContentAccess = false
+                allowFileAccess = false
+                javaScriptCanOpenWindowsAutomatically = false
+                setSupportMultipleWindows(false)
+                setGeolocationEnabled(false)
+                mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            }
+        }
+        if (v is ViewGroup) for (i in 0 until v.childCount) harden(v.getChildAt(i))
+    }
+
     private fun flatten(pub: Publication, links: List<Link>, depth: Int): List<TocEntry> = links.flatMap { l ->
         listOf(TocEntry(l.title ?: "", depth, pub.locatorFromLink(l))) + flatten(pub, l.children, depth + 1)
     }
 
-    private inner class Listener : EpubNavigatorFragment.Listener, PdfNavigatorFragment.Listener, ImageNavigatorFragment.Listener {
+    private inner class Listener : EpubNavigatorFragment.Listener, ImageNavigatorFragment.Listener {
         override fun onExternalLinkActivated(url: AbsoluteUrl) {
             // Links inside a book only open web pages or mail; never other apps' deep links or local files.
             val uri = url.toString().toUri()
@@ -405,7 +420,7 @@ class ReaderActivity : AppCompatActivity() {
 
     fun go(locator: Locator) {
         lastInteraction = System.currentTimeMillis()
-        djvu?.go(locator) ?: navigator?.go(locator, animated = false)
+        paged?.go(locator) ?: navigator?.go(locator, animated = false)
     }
 
     /** A deliberate jump (contents, search, notes, slider): remembers where the reader was. */
@@ -469,7 +484,7 @@ class ReaderActivity : AppCompatActivity() {
     }
 
     fun goToProgress(p: Double) {
-        val d = djvu
+        val d = paged
         if (d != null) {
             jump(d.locatorFor((p * (d.pageCount - 1)).toInt()))
             return
@@ -480,12 +495,12 @@ class ReaderActivity : AppCompatActivity() {
 
     fun forward() {
         lastInteraction = System.currentTimeMillis()
-        djvu?.forward() ?: (navigator as? org.readium.r2.navigator.OverflowableNavigator)?.goForward(animated = true)
+        paged?.forward() ?: (navigator as? org.readium.r2.navigator.OverflowableNavigator)?.goForward(animated = true)
     }
 
     fun backward() {
         lastInteraction = System.currentTimeMillis()
-        djvu?.backward() ?: (navigator as? org.readium.r2.navigator.OverflowableNavigator)?.goBackward(animated = true)
+        paged?.backward() ?: (navigator as? org.readium.r2.navigator.OverflowableNavigator)?.goBackward(animated = true)
     }
 
     fun tap(x: Float, width: Float) {
@@ -566,14 +581,6 @@ class ReaderActivity : AppCompatActivity() {
     private fun applyPreferences(s: ReaderSettings) {
         when (val nav = navigator) {
             is EpubNavigatorFragment -> epubPreferences(s).let { if (it != appliedPrefs) { appliedPrefs = it; nav.submitPreferences(it) } }
-            is PdfNavigatorFragment<*, *> -> {
-                val p = pdfPreferences(s)
-                if (p != appliedPrefs) {
-                    appliedPrefs = p
-                    @Suppress("UNCHECKED_CAST")
-                    (nav as PdfNavigatorFragment<*, PdfiumPreferences>).submitPreferences(p)
-                }
-            }
         }
         tts?.submitPreferences(AndroidTtsPreferences(pitch = s.ttsPitch, speed = s.ttsRate))
     }
@@ -614,12 +621,6 @@ class ReaderActivity : AppCompatActivity() {
             "oled" -> RColor(0xFFC9C2B6.toInt())
             else -> null
         },
-    )
-
-    private fun pdfPreferences(s: ReaderSettings) = PdfiumPreferences(
-        scroll = s.scroll,
-        scrollAxis = if (s.scroll) Axis.VERTICAL else Axis.HORIZONTAL,
-        pageSpacing = 8.0,
     )
 
     fun themeBackground(theme: String): Int = when (theme) {
@@ -767,7 +768,7 @@ class ReaderActivity : AppCompatActivity() {
         ui.searching = true
         searchJob = lifecycleScope.launch {
             try {
-                val d = djvu
+                val d = paged
                 if (d != null) {
                     ui.results = d.search(query)
                     return@launch
