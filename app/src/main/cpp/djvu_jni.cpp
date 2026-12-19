@@ -104,13 +104,13 @@ void flattenOutline(miniexp_t node, int depth, ddjvu_document_t *doc,
 extern "C" {
 
 JNIEXPORT jlong JNICALL
-Java_dev_mainstein_openshelf_sandbox_DjvuNative_nativeOpen(JNIEnv *, jclass, jint fd) {
+Java_dev_mainstein_biblowl_sandbox_DjvuNative_nativeOpen(JNIEnv *, jclass, jint fd) {
     struct stat st;
     if (fd < 0 || fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size <= 0 || st.st_size > kMaxFile) {
         if (fd >= 0) close(fd);
         return 0;
     }
-    ddjvu_context_t *ctx = ddjvu_context_create("openshelf");
+    ddjvu_context_t *ctx = ddjvu_context_create("biblowl");
     ddjvu_cache_set_size(ctx, 32 * 1024 * 1024);
     ddjvu_document_t *doc = ddjvu_document_create(ctx, "file:///book.djvu", 1);
     bool fed = doc != nullptr;
@@ -136,7 +136,7 @@ Java_dev_mainstein_openshelf_sandbox_DjvuNative_nativeOpen(JNIEnv *, jclass, jin
 }
 
 JNIEXPORT void JNICALL
-Java_dev_mainstein_openshelf_sandbox_DjvuNative_nativeClose(JNIEnv *, jclass, jlong handle) {
+Java_dev_mainstein_biblowl_sandbox_DjvuNative_nativeClose(JNIEnv *, jclass, jlong handle) {
     auto *d = reinterpret_cast<Doc *>(handle);
     if (!d) return;
     ddjvu_document_release(d->doc);
@@ -145,14 +145,14 @@ Java_dev_mainstein_openshelf_sandbox_DjvuNative_nativeClose(JNIEnv *, jclass, jl
 }
 
 JNIEXPORT jint JNICALL
-Java_dev_mainstein_openshelf_sandbox_DjvuNative_nativePageCount(JNIEnv *, jclass, jlong handle) {
+Java_dev_mainstein_biblowl_sandbox_DjvuNative_nativePageCount(JNIEnv *, jclass, jlong handle) {
     auto *d = reinterpret_cast<Doc *>(handle);
     return d ? ddjvu_document_get_pagenum(d->doc) : 0;
 }
 
 // Returns {width, height, dpi} or null.
 JNIEXPORT jintArray JNICALL
-Java_dev_mainstein_openshelf_sandbox_DjvuNative_nativePageInfo(JNIEnv *env, jclass, jlong handle, jint page) {
+Java_dev_mainstein_biblowl_sandbox_DjvuNative_nativePageInfo(JNIEnv *env, jclass, jlong handle, jint page) {
     auto *d = reinterpret_cast<Doc *>(handle);
     if (!d || !validPage(d->doc, page)) return nullptr;
     ddjvu_pageinfo_t info;
@@ -167,7 +167,7 @@ Java_dev_mainstein_openshelf_sandbox_DjvuNative_nativePageInfo(JNIEnv *env, jcla
 
 // Renders the rectangle (x, y, bitmap size) of the page scaled to (fullW, fullH) into the bitmap.
 JNIEXPORT jboolean JNICALL
-Java_dev_mainstein_openshelf_sandbox_DjvuNative_nativeRender(JNIEnv *env, jclass, jlong handle, jint pageNo,
+Java_dev_mainstein_biblowl_sandbox_DjvuNative_nativeRender(JNIEnv *env, jclass, jlong handle, jint pageNo,
                                                       jobject bitmap, jint fullW, jint fullH, jint x, jint y) {
     auto *d = reinterpret_cast<Doc *>(handle);
     if (!d) return JNI_FALSE;
@@ -206,7 +206,7 @@ Java_dev_mainstein_openshelf_sandbox_DjvuNative_nativeRender(JNIEnv *env, jclass
 
 // Returns the plain text of a page, or an empty string.
 JNIEXPORT jstring JNICALL
-Java_dev_mainstein_openshelf_sandbox_DjvuNative_nativePageText(JNIEnv *env, jclass, jlong handle, jint page) {
+Java_dev_mainstein_biblowl_sandbox_DjvuNative_nativePageText(JNIEnv *env, jclass, jlong handle, jint page) {
     auto *d = reinterpret_cast<Doc *>(handle);
     if (!d || !validPage(d->doc, page)) return env->NewStringUTF("");
     miniexp_t r;
@@ -232,7 +232,7 @@ Java_dev_mainstein_openshelf_sandbox_DjvuNative_nativePageText(JNIEnv *env, jcla
 
 // Outline flattened into parallel arrays: titles, then an int array of page/depth pairs.
 JNIEXPORT jobjectArray JNICALL
-Java_dev_mainstein_openshelf_sandbox_DjvuNative_nativeOutline(JNIEnv *env, jclass, jlong handle, jintArray out) {
+Java_dev_mainstein_biblowl_sandbox_DjvuNative_nativeOutline(JNIEnv *env, jclass, jlong handle, jintArray out) {
     auto *d = reinterpret_cast<Doc *>(handle);
     jclass strClass = env->FindClass("java/lang/String");
     if (!d) return env->NewObjectArray(0, strClass, nullptr);

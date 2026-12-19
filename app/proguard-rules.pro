@@ -17,7 +17,7 @@
 
 # Kotlin serialization.
 -keepattributes *Annotation*, InnerClasses
--keepclassmembers @kotlinx.serialization.Serializable class dev.mainstein.openshelf.** {
+-keepclassmembers @kotlinx.serialization.Serializable class dev.mainstein.biblowl.** {
     *** Companion;
     kotlinx.serialization.KSerializer serializer(...);
 }

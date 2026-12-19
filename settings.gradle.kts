@@ -8,5 +8,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "open-shelf"
+rootProject.name = "biblowl"
 include(":app")

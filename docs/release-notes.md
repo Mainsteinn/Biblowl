@@ -1,7 +1,7 @@
-Open Shelf 1.0.9 — reader fix
+Biblowl 1.0.10 — new name
 
-- Fixes the book reader after 1.0.8: the new page security policy also blocked the reader's own styles and scripts. As a result, text size, dark themes, margins, page layout and tap-to-hide controls stopped working in EPUB books. All of them work again.
-- The security protections from 1.0.8 stay in place. Book pages still cannot run their own scripts or load anything from the internet.
-- A new automated check confirms that the policy is valid, and that the reader's own files still load next to it.
+- Open Shelf is now **Biblowl**, with a new owl icon and the same features.
+- The app has a new package id (dev.mainstein.biblowl), so it installs next to Open Shelf instead of updating it. Turn on sync in Biblowl to bring back your books, progress, notes and highlights from Google Drive, then uninstall Open Shelf.
+- Biblowl keeps using your existing "Open Shelf" folder in Google Drive; new users get a "Biblowl" folder.
 
 Requires Android 8.0 or later.

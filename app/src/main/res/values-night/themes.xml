@@ -1,5 +1,5 @@
 <resources>
-    <style name="Theme.OpenShelf" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.Biblowl" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">#0F1620</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>

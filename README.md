@@ -1,11 +1,11 @@
-<p align="center"><img src="docs/logo.svg" width="96" alt="Open Shelf logo"></p>
+<p align="center"><img src="docs/logo.svg" width="96" alt="Biblowl logo"></p>
 
-<h1 align="center">Open Shelf</h1>
+<h1 align="center">Biblowl</h1>
 
 <p align="center">A calm, private reader for every book you own.<br>EPUB, PDF, DjVu, comics and more, with your notes on every device.</p>
 
 <p align="center">
-  <b><a href="https://github.com/Mainsteinn/open-shelf/releases/latest">Download the APK</a></b> ·
+  <b><a href="https://github.com/Mainsteinn/biblowl/releases/latest">Download the APK</a></b> ·
   <a href="#features">Features</a> ·
   <a href="#privacy">Privacy</a>
 </p>
@@ -49,7 +49,7 @@
 
 ## Privacy
 
-Open Shelf has no ads, analytics or accounts of its own. Sync is optional; when it is on, your data goes only to your own Google Drive, in a folder the app creates and a hidden app area that no one else can read. The app can only see the files it created.
+Biblowl has no ads, analytics or accounts of its own. Sync is optional; when it is on, your data goes only to your own Google Drive, in a folder the app creates and a hidden app area that no one else can read. The app can only see the files it created.
 
 <details>
 <summary>Technical details</summary>

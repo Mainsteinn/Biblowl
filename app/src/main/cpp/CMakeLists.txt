@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22.1)
-project(openshelf_djvu CXX)
+project(biblowl_djvu CXX)
 
 # DjVuLibre predates C++17 (it still uses `register`).
 set(CMAKE_CXX_STANDARD 14)

@@ -93,7 +93,7 @@ void walk(FPDF_DOCUMENT doc, FPDF_BOOKMARK parent, int depth, std::unordered_set
 extern "C" {
 
 JNIEXPORT jlong JNICALL
-Java_dev_mainstein_openshelf_sandbox_PdfNative_nativeOpen(JNIEnv *, jclass, jint fd) {
+Java_dev_mainstein_biblowl_sandbox_PdfNative_nativeOpen(JNIEnv *, jclass, jint fd) {
     std::lock_guard<std::mutex> g(gLock);
     init();
     struct stat st;
@@ -115,7 +115,7 @@ Java_dev_mainstein_openshelf_sandbox_PdfNative_nativeOpen(JNIEnv *, jclass, jint
 }
 
 JNIEXPORT void JNICALL
-Java_dev_mainstein_openshelf_sandbox_PdfNative_nativeClose(JNIEnv *, jclass, jlong handle) {
+Java_dev_mainstein_biblowl_sandbox_PdfNative_nativeClose(JNIEnv *, jclass, jlong handle) {
     std::lock_guard<std::mutex> g(gLock);
     auto *d = reinterpret_cast<Doc *>(handle);
     if (!d) return;
@@ -125,7 +125,7 @@ Java_dev_mainstein_openshelf_sandbox_PdfNative_nativeClose(JNIEnv *, jclass, jlo
 }
 
 JNIEXPORT jint JNICALL
-Java_dev_mainstein_openshelf_sandbox_PdfNative_nativePageCount(JNIEnv *, jclass, jlong handle) {
+Java_dev_mainstein_biblowl_sandbox_PdfNative_nativePageCount(JNIEnv *, jclass, jlong handle) {
     std::lock_guard<std::mutex> g(gLock);
     auto *d = reinterpret_cast<Doc *>(handle);
     return d ? FPDF_GetPageCount(d->doc) : 0;
@@ -133,7 +133,7 @@ Java_dev_mainstein_openshelf_sandbox_PdfNative_nativePageCount(JNIEnv *, jclass,
 
 // Page sizes in points, as {width, height} pairs.
 JNIEXPORT jintArray JNICALL
-Java_dev_mainstein_openshelf_sandbox_PdfNative_nativeSizes(JNIEnv *env, jclass, jlong handle) {
+Java_dev_mainstein_biblowl_sandbox_PdfNative_nativeSizes(JNIEnv *env, jclass, jlong handle) {
     std::lock_guard<std::mutex> g(gLock);
     auto *d = reinterpret_cast<Doc *>(handle);
     int n = d ? FPDF_GetPageCount(d->doc) : 0;
@@ -155,7 +155,7 @@ Java_dev_mainstein_openshelf_sandbox_PdfNative_nativeSizes(JNIEnv *env, jclass, 
 
 // Renders the whole page scaled to the bitmap's size.
 JNIEXPORT jboolean JNICALL
-Java_dev_mainstein_openshelf_sandbox_PdfNative_nativeRender(JNIEnv *env, jclass, jlong handle, jint pageNo, jobject bitmap) {
+Java_dev_mainstein_biblowl_sandbox_PdfNative_nativeRender(JNIEnv *env, jclass, jlong handle, jint pageNo, jobject bitmap) {
     std::lock_guard<std::mutex> g(gLock);
     auto *d = reinterpret_cast<Doc *>(handle);
     if (!d || !validPage(d, pageNo)) return JNI_FALSE;
@@ -180,7 +180,7 @@ Java_dev_mainstein_openshelf_sandbox_PdfNative_nativeRender(JNIEnv *env, jclass,
 }
 
 JNIEXPORT jstring JNICALL
-Java_dev_mainstein_openshelf_sandbox_PdfNative_nativeText(JNIEnv *env, jclass, jlong handle, jint pageNo) {
+Java_dev_mainstein_biblowl_sandbox_PdfNative_nativeText(JNIEnv *env, jclass, jlong handle, jint pageNo) {
     std::lock_guard<std::mutex> g(gLock);
     auto *d = reinterpret_cast<Doc *>(handle);
     if (!d || !validPage(d, pageNo)) return env->NewStringUTF("");
@@ -204,7 +204,7 @@ Java_dev_mainstein_openshelf_sandbox_PdfNative_nativeText(JNIEnv *env, jclass, j
 
 // Outline as titles; `out` receives page/depth pairs (page -1 when the entry has no target).
 JNIEXPORT jobjectArray JNICALL
-Java_dev_mainstein_openshelf_sandbox_PdfNative_nativeOutline(JNIEnv *env, jclass, jlong handle, jintArray out) {
+Java_dev_mainstein_biblowl_sandbox_PdfNative_nativeOutline(JNIEnv *env, jclass, jlong handle, jintArray out) {
     std::lock_guard<std::mutex> g(gLock);
     auto *d = reinterpret_cast<Doc *>(handle);
     jclass strClass = env->FindClass("java/lang/String");
@@ -230,7 +230,7 @@ Java_dev_mainstein_openshelf_sandbox_PdfNative_nativeOutline(JNIEnv *env, jclass
 }
 
 JNIEXPORT jstring JNICALL
-Java_dev_mainstein_openshelf_sandbox_PdfNative_nativeMeta(JNIEnv *env, jclass, jlong handle, jstring jkey) {
+Java_dev_mainstein_biblowl_sandbox_PdfNative_nativeMeta(JNIEnv *env, jclass, jlong handle, jstring jkey) {
     std::lock_guard<std::mutex> g(gLock);
     auto *d = reinterpret_cast<Doc *>(handle);
     if (!d) return env->NewStringUTF("");

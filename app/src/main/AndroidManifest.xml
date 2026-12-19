@@ -16,7 +16,7 @@
         android:largeHeap="true"
         android:supportsRtl="true"
         android:enableOnBackInvokedCallback="true"
-        android:theme="@style/Theme.OpenShelf">
+        android:theme="@style/Theme.Biblowl">
 
         <activity
             android:name=".MainActivity"
@@ -75,7 +75,7 @@
         <activity
             android:name=".reader.ReaderActivity"
             android:exported="false"
-            android:theme="@style/Theme.OpenShelf.Reader"
+            android:theme="@style/Theme.Biblowl.Reader"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density" />
 
         <!-- PDF and DjVu decoders: an isolated process with no permissions and no access to app data. -->
