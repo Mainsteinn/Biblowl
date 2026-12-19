@@ -9,7 +9,7 @@ plugins {
     id("io.github.takahirom.roborazzi")
 }
 
-val ksPath: String? = System.getenv("OS_KEYSTORE")
+val ksPath: String? = System.getenv("BW_KEYSTORE")
 
 /**
  * PDFium from the chromium/<version> tag of pdfium-binaries. The archives are pinned by SHA-256, so a
@@ -71,7 +71,7 @@ android {
         // versionCode = major * 10000 + minor * 100 + patch; CI checks that the two agree.
         versionCode = 10010
         versionName = "1.0.10"
-        System.getenv("OS_VERSION_SUFFIX")?.let { versionNameSuffix = it }
+        System.getenv("BW_VERSION_SUFFIX")?.let { versionNameSuffix = it }
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         externalNativeBuild {
             cmake { arguments += listOf("-DANDROID_STL=c++_static", "-DPDFIUM_DIR=${pdfiumDir.get().asFile.absolutePath}") }
@@ -86,9 +86,9 @@ android {
         if (ksPath != null) {
             create("release") {
                 storeFile = file(ksPath)
-                storePassword = System.getenv("OS_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("OS_KEY_ALIAS")
-                keyPassword = System.getenv("OS_KEY_PASSWORD")
+                storePassword = System.getenv("BW_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("BW_KEY_ALIAS")
+                keyPassword = System.getenv("BW_KEY_PASSWORD")
             }
         }
     }

@@ -49,15 +49,15 @@ jobs:
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            echo "OS_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "BW_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
             echo "SIGNED=true" >> "$GITHUB_ENV"
             echo "signed=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Test and build APK
         env:
-          OS_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          OS_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          OS_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          BW_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          BW_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          BW_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           V: ${{ steps.ver.outputs.name }}
         run: |
           chmod +x gradlew
@@ -83,6 +83,30 @@ jobs:
       - name: Remove signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
+
+  # Publishes the Roborazzi screenshots of main to the ci-screenshots branch (used for the README).
+  screenshots:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: screenshots
+          path: shots
+      - name: Push to ci-screenshots
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          cd shots
+          git init -q -b ci-screenshots
+          git config user.name "Mainstein" && git config user.email "105061842+Mainsteinn@users.noreply.github.com"
+          git add -A && git commit -qm "Screenshots for ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${REPO}" ci-screenshots
 
   release:
     needs: build
