@@ -144,6 +144,8 @@ jobs:
           else
             echo "created=true" >> "$GITHUB_OUTPUT"
           fi
+          # GitHub stores attestations only for public repositories of a user account.
+          echo "public=$(gh api "repos/$GH_REPO" --jq '.private == false')" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.check.outputs.created == 'true'
         with:
@@ -155,7 +157,7 @@ jobs:
           path: out
       - name: Attest build provenance
         id: attest
-        if: steps.check.outputs.created == 'true'
+        if: steps.check.outputs.created == 'true' && steps.check.outputs.public == 'true'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: out/*.apk
@@ -168,8 +170,8 @@ jobs:
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
         run: |
           # The provenance bundle goes next to the APK so anyone can check it offline.
-          cp "$BUNDLE" "out/Biblowl-${V#v}.intoto.jsonl"
-          gh release create "$V" out/*.apk out/*.intoto.jsonl --title "Biblowl $V" --notes-file docs/release-notes.md --target "$GITHUB_SHA"
+          if [ -n "$BUNDLE" ]; then cp "$BUNDLE" "out/Biblowl-${V#v}.intoto.jsonl"; fi
+          gh release create "$V" out/*.apk $(ls out/*.intoto.jsonl 2>/dev/null) --title "Biblowl $V" --notes-file docs/release-notes.md --target "$GITHUB_SHA"
 
   scan:
     needs: release
