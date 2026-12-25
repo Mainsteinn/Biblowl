@@ -11,5 +11,12 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  # Playwright for the browser check of book pages (CI only, never in the app).
+  - package-ecosystem: npm
+    directory: /.github/scripts
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
 # Gradle libraries are updated by hand: each new version's checksum is recorded in
 # gradle/verification-metadata.xml after review, which an automatic pull request cannot do.

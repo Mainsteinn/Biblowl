@@ -1,0 +1,5 @@
+• Damaged MOBI, AZW3 and FB2 files no longer freeze or close the app
+• Sign-in, sync and download problems explained in plain words
+• A crash shows a report you can copy; nothing is sent by itself
+• Colours from your wallpaper (Android 12+)
+• About: what's new, licences, updates, report a problem

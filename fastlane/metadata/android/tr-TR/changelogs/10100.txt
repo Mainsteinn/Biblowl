@@ -1,0 +1,5 @@
+• Bozuk MOBI, AZW3 ve FB2 dosyaları artık uygulamayı dondurmuyor veya kapatmıyor
+• Giriş, eşitleme ve indirme sorunları sade bir dille anlatılıyor
+• Çökmede kopyalanabilir bir rapor çıkar; hiçbir şey kendiliğinden gönderilmez
+• Duvar kâğıdından renkler (Android 12+)
+• Hakkında: yenilikler, lisanslar, güncellemeler, sorun bildirme

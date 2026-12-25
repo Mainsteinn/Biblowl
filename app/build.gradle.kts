@@ -57,6 +57,38 @@ tasks.matching { it.name.startsWith("configureCMake") || it.name.startsWith("bui
     dependsOn(fetchPdfium)
 }
 
+/** One text file with every licence Biblowl ships, shown under Settings › About › Licences. */
+abstract class Notices : DefaultTask() {
+    @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val texts: ConfigurableFileCollection
+    @get:OutputDirectory abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun write() {
+        val out = StringBuilder()
+        // The list first, Biblowl's own licence last, everything else by name in between.
+        val order = texts.files.sortedBy { if (it.name == "NOTICES.txt") "0" else if (it.name == "LICENSE" && it.parentFile.name != "pdfium") "2" else "1" + it.path }
+        for (f in order) {
+            val title = when {
+                f.name == "NOTICES.txt" -> null
+                f.name == "LICENSE" && f.parentFile.name != "pdfium" -> "Biblowl: GNU General Public License 3"
+                f.parentFile.name == "licenses" -> f.nameWithoutExtension
+                else -> f.parentFile.name + "/" + f.nameWithoutExtension
+            }
+            if (title != null) out.append("\n\n==== ").append(title).append(" ====\n\n")
+            out.append(f.readText().trim())
+        }
+        File(outputDir.get().asFile, "third_party_notices.txt").writeText(out.append('\n').toString())
+    }
+}
+
+val notices = tasks.register<Notices>("notices") {
+    texts.from(fileTree(rootProject.file("docs/licenses")), rootProject.file("app/src/main/cpp/djvulibre/COPYING"), rootProject.file("LICENSE"))
+}
+
+androidComponents {
+    onVariants { variant -> variant.sources.assets?.addGeneratedSourceDirectory(notices, Notices::outputDir) }
+}
+
 android {
     lint {
         // A SARIF copy of the report feeds GitHub code scanning.
@@ -73,8 +105,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // versionCode = major * 10000 + minor * 100 + patch; CI checks that the two agree.
-        versionCode = 10010
-        versionName = "1.0.10"
+        versionCode = 10100
+        versionName = "1.1.0"
         System.getenv("BW_VERSION_SUFFIX")?.let { versionNameSuffix = it }
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         externalNativeBuild {
@@ -123,6 +155,8 @@ android {
             it.systemProperty("fuzz.dir", layout.buildDirectory.dir("fuzz").get().asFile.path)
             // -Pmonkey=SEED lets MonkeyTest tap around at random; without it it is skipped.
             it.systemProperty("monkey.seed", providers.gradleProperty("monkey").getOrElse("0"))
+            // -PreaderDump=DIR writes converted book pages for the browser check in .github/scripts/reader-check.js.
+            it.systemProperty("reader.dump", providers.gradleProperty("readerDump").getOrElse(""))
         }
     }
     dependenciesInfo { includeInApk = false; includeInBundle = false }

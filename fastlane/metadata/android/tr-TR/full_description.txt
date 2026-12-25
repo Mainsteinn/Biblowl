@@ -1,0 +1,9 @@
+<p>Biblowl, sahip olduğun her kitap için sade ve gizliliğe saygılı bir okuyucudur. Reklam yok, izleme yok, hesap gerekmez.</p>
+<p><b>Tüm yaygın biçimler</b><br>EPUB, PDF, DjVu, CBZ ve CBR doğrudan açılır. MOBI, AZW3, FB2, DOCX, RTF, TXT ve HTML eklenirken temiz EPUB'a dönüşür.</p>
+<p><b>Kitaplığın</b><br>Okuma ilerlemesiyle kapaklar, seriler, yazarlar, koleksiyonlar, favoriler ve okuma durumu. Izgara ya da liste; birden çok kitabı birlikte düzenle.</p>
+<p><b>Kendi okuma biçimin</b><br>Literata ve diğer yazı tipleri, boyut, aralık, kenar boşlukları ve heceleme. Açık, sepya, koyu ve tam siyah temalar. Sayfa ya da kaydırma; tablet ve katlanabilirlerde iki sayfa.</p>
+<p><b>Kalıcı notlar</b><br>Beş renkte vurgu, notlar, yer imleri, arama ve Markdown ya da metin olarak dışa aktarma.</p>
+<p><b>Dinle ve anlamına bak</b><br>Telefonundaki seslerle sesli okuma ve uyku zamanlayıcısı. Seçili metinde sözlük, çeviri ve alıntı kartları.</p>
+<p><b>Ücretsiz kitaplar</b><br>Project Gutenberg'e ya da herhangi bir OPDS kataloğuna göz at.</p>
+<p><b>Her dosyaya karşı güvenli</b><br>Kitap sayfaları komut çalıştıramaz ve internete erişemez; PDF ve DjVu dosyaları izinsiz, yalıtılmış bir süreçte açılır. Eşitleme isteğe bağlıdır ve yalnızca kendi Google Drive'ına gider.</p>
+<p>Türkçe ve İngilizce. GPL-3.0-or-later lisanslı açık kaynak.</p>
