@@ -4,6 +4,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
@@ -65,6 +67,19 @@ class ScreenshotTest {
         shot("settings")
     }
 
+    @Test fun about() {
+        rule.onNodeWithContentDescription(S.settings).performClick()
+        rule.onNodeWithText(S.licenses).performScrollTo()
+        shot("about")
+    }
+
+    @Test fun whatsNew() {
+        rule.onNodeWithContentDescription(S.settings).performClick()
+        rule.onNodeWithText(S.whatsNew).performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        rule.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/outputs/roborazzi/whats-new.png")
+    }
+
     @Test fun catalogs() {
         rule.onNodeWithContentDescription(S.catalog).performClick()
         shot("catalogs")
@@ -87,6 +102,9 @@ class ScreenshotTest {
             val app = ApplicationProvider.getApplicationContext<App>()
             Lang.apply("en")
             val store = app.store
+            // The welcome and what's-new notes are covered by NoticesTest; here they would sit on every screen.
+            dev.mainstein.biblowl.data.WhatsNew.firstStart(app)
+            dev.mainstein.biblowl.data.WhatsNew.markSeen(app, Int.MAX_VALUE)
             if (store.library.value.books.isNotEmpty()) return
             val now = System.currentTimeMillis()
             sample.forEachIndexed { i, (title, author, p) ->

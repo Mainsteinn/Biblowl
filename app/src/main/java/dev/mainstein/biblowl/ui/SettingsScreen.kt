@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.foundation.clickable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,7 +39,9 @@ import dev.mainstein.biblowl.App
 import dev.mainstein.biblowl.BuildConfig
 import dev.mainstein.biblowl.Folders
 import dev.mainstein.biblowl.MainActivity
+import dev.mainstein.biblowl.Links
 import dev.mainstein.biblowl.S
+import dev.mainstein.biblowl.data.WhatsNew
 import java.text.DateFormat
 import java.util.Date
 
@@ -46,6 +50,8 @@ fun SettingsScreen(host: MainActivity) {
     val app = App.get(host)
     val store = app.store
     val settings by store.settings.collectAsStateWithLifecycle()
+    var showNews by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var showLicenses by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val sync by store.sync.collectAsStateWithLifecycle()
     val syncing by app.sync.running.collectAsStateWithLifecycle()
     var folders by remember { mutableStateOf(Folders.list(host)) }
@@ -94,6 +100,11 @@ fun SettingsScreen(host: MainActivity) {
                     FilterChip(settings.appTheme == k, { store.updateSettings { it.copy(appTheme = k) } }, label = { Text(l) })
                 }
             }
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                Spacer(Modifier.height(4.dp))
+                Toggle(S.materialYou, settings.dynamicColor) { v -> store.updateSettings { it.copy(dynamicColor = v) } }
+                Text(S.materialYouSub, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
 
         Section(S.language) {
@@ -141,8 +152,25 @@ fun SettingsScreen(host: MainActivity) {
             }
             Spacer(Modifier.height(8.dp))
             Text(S.aboutText, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(8.dp))
+            val links = androidx.compose.ui.platform.LocalUriHandler.current
+            AboutRow(S.whatsNew) { showNews = true }
+            AboutRow(S.checkUpdates, S.checkUpdatesSub) { links.openUri(Links.RELEASES) }
+            AboutRow(S.reportProblem) { links.openUri(Links.ISSUES) }
+            AboutRow(S.sourceCode) { links.openUri(Links.REPO) }
+            AboutRow(S.licenses, S.licensesSub) { showLicenses = true }
         }
+        WhatsNew.releases.firstOrNull()?.let { r -> if (showNews) WhatsNewDialog(r) { showNews = false } }
+        if (showLicenses) LicensesDialog { showLicenses = false }
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun AboutRow(title: String, sub: String? = null, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick).padding(vertical = 10.dp, horizontal = 4.dp)) {
+        Text(title, fontSize = 15.sp)
+        if (sub != null) Text(sub, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

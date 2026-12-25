@@ -168,7 +168,7 @@ class ReaderActivity : AppCompatActivity() {
             setContent {
                 val live by store.settings.collectAsState()
                 val dark = live.theme == "dark" || live.theme == "oled"
-                ShelfTheme(if (dark) "dark" else "light") { ReaderOverlay(this@ReaderActivity) }
+                ShelfTheme(if (dark) "dark" else "light", live.dynamicColor) { ReaderOverlay(this@ReaderActivity) }
             }
         }
         val root = FrameLayout(this)

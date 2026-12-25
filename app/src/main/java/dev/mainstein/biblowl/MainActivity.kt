@@ -52,6 +52,9 @@ import dev.mainstein.biblowl.ui.Icons
 import dev.mainstein.biblowl.ui.LibraryScreen
 import dev.mainstein.biblowl.ui.SettingsScreen
 import dev.mainstein.biblowl.ui.ShelfTheme
+import dev.mainstein.biblowl.ui.WelcomeDialog
+import dev.mainstein.biblowl.ui.WhatsNewDialog
+import dev.mainstein.biblowl.data.WhatsNew
 import dev.mainstein.biblowl.ui.StatsScreen
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
@@ -86,7 +89,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val settings by app.store.settings.collectAsStateWithLifecycle()
             androidx.compose.runtime.LaunchedEffect(settings.language) { if (Lang.apply(settings.language)) recreate() }
-            ShelfTheme(settings.appTheme) { Home() }
+            ShelfTheme(settings.appTheme, settings.dynamicColor) { Home() }
         }
         if (app.sync.enabled) Sync.schedule(this, 2)
         scanFolders(quiet = true)
@@ -172,6 +175,11 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(Unit) { messages.collect { m -> scope.launch { snack.currentSnackbarData?.dismiss(); snack.showSnackbar(m) } } }
         val wide = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= 600.dp
         val tabs = listOf(S.library to Icons.Shelf, S.catalog to Icons.Globe, S.stats to Icons.Chart, S.settings to Icons.Gear)
+        val code = BuildConfig.VERSION_CODE
+        var welcome by rememberSaveable { mutableStateOf(WhatsNew.firstStart(this@MainActivity) && app.store.books.isEmpty()) }
+        var news by rememberSaveable { mutableStateOf(!welcome && WhatsNew.pending(this@MainActivity, code, app.store.books.isNotEmpty()) != null) }
+        if (welcome) WelcomeDialog(onAdd = { addFiles() }) { welcome = false; WhatsNew.markSeen(this@MainActivity, code) }
+        else if (news) WhatsNew.pending(this@MainActivity, code, true)?.let { r -> WhatsNewDialog(r) { news = false; WhatsNew.markSeen(this@MainActivity, code) } }
         Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxSize()) {
                 if (wide) NavigationRail(Modifier.safeDrawingPadding(), containerColor = MaterialTheme.colorScheme.background) {

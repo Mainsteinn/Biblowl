@@ -83,4 +83,39 @@ class ReaderPageTest {
         assertTrue(html.contains("https://readium_assets/readium/scripts/readium-reflowable.js"))
         assertEquals(1, Regex("Content-Security-Policy").findAll(html).count())
     }
+
+    /**
+     * With -PreaderDump=DIR, writes every page of a few converted books as the WebView would get it, plus their
+     * stylesheets and images, so a real browser engine can load them (see .github/scripts/reader-check.js).
+     */
+    @Test fun dumpPagesForBrowser() {
+        val dir = System.getProperty("reader.dump").orEmpty()
+        org.junit.Assume.assumeTrue(dir.isNotEmpty())
+        val books = mapOf(
+            "fb2" to dev.mainstein.biblowl.convert.Fb2.convert(BookSamples.fb2),
+            "mobi" to dev.mainstein.biblowl.convert.Mobi(BookSamples.mobi).convert("b.mobi"),
+            "docx" to dev.mainstein.biblowl.convert.Docx.convert(BookSamples.docx, "b.docx"),
+            "html" to dev.mainstein.biblowl.convert.Html.convert(BookSamples.html, "b.html"),
+            "txt" to dev.mainstein.biblowl.convert.Txt.convert(BookSamples.txt, "b.txt"),
+        ).mapValues { (_, b) -> File.createTempFile("book", ".epub").also { b.write(it) } } + ("hostile" to epub(
+            """<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>c</title><link rel="stylesheet" href="s.css"/>
+            <link rel="stylesheet" href="https://evil.example/x.css"/><script>fetch("https://evil.example/f")</script></head>
+            <body onload="x()"><h1>Hi</h1><img src="https://evil.example/pixel.gif"/><p>Body text</p></body></html>""",
+            css = "p { color: #123456 }",
+        ))
+        for ((name, file) in books) runBlocking {
+            val pub = Publications(ApplicationProvider.getApplicationContext()).open(file)
+            try {
+                val out = File(dir, name).apply { mkdirs() }
+                for (link in pub.readingOrder + pub.resources) {
+                    val href = link.url().toString()
+                    val target = File(out, href).apply { parentFile.mkdirs() }
+                    if (link in pub.readingOrder) target.writeText(page(file, href)) else target.writeBytes(pub.get(link)!!.read().getOrNull()!!)
+                }
+                File(out, "pages.txt").writeText(pub.readingOrder.joinToString("\n") { it.url().toString() })
+            } finally {
+                pub.close()
+            }
+        }
+    }
 }

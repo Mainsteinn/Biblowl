@@ -63,8 +63,16 @@ private val dark = darkColorScheme(
 )
 
 @Composable
-fun ShelfTheme(mode: String = "system", content: @Composable () -> Unit) {
+fun ShelfTheme(mode: String = "system", dynamic: Boolean = false, content: @Composable () -> Unit) {
     val isDark = when (mode) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val wallpaper = dynamic && android.os.Build.VERSION.SDK_INT >= 31
+    val scheme = when {
+        wallpaper && isDark -> androidx.compose.material3.dynamicDarkColorScheme(context)
+        wallpaper -> androidx.compose.material3.dynamicLightColorScheme(context)
+        isDark -> dark
+        else -> light
+    }
     val base = Typography()
     val type = base.copy(
         displaySmall = base.displaySmall.copy(fontFamily = Display, fontWeight = FontWeight.SemiBold),
@@ -74,5 +82,5 @@ fun ShelfTheme(mode: String = "system", content: @Composable () -> Unit) {
         titleLarge = base.titleLarge.copy(fontFamily = Display, fontWeight = FontWeight.SemiBold),
         titleMedium = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp),
     )
-    MaterialTheme(colorScheme = if (isDark) dark else light, typography = type, content = content)
+    MaterialTheme(colorScheme = scheme, typography = type, content = content)
 }

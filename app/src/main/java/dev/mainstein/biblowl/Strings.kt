@@ -145,6 +145,24 @@ open class Strings {
     open val about = "About"
     open val version = "Version"
     open val aboutText = "A calm, private place for your books. Open source, no ads, no tracking."
+    open val materialYou = "Colours from wallpaper"
+    open val materialYouSub = "Takes the interface colours from your wallpaper. Book pages keep their own theme."
+    open val whatsNew = "What's new"
+    open fun whatsNewIn(v: String) = "New in $v"
+    open val gotIt = "Got it"
+    open val notNow = "Not now"
+    open val licenses = "Licences"
+    open val licensesSub = "Biblowl is free software under GPL-3.0-or-later, built on these open-source parts."
+    open val checkUpdates = "Check for updates"
+    open val checkUpdatesSub = "Opens the latest release page. Biblowl never checks by itself."
+    open val sourceCode = "Source code"
+    open val reportProblem = "Report a problem"
+    open val welcomeTitle = "Welcome to Biblowl"
+    open val welcomeLines = listOf(
+        "Add EPUB, PDF, MOBI, comics and more from your phone, a folder or a free catalogue.",
+        "Your books, notes and reading place stay on this phone. Sync is optional and goes only to your own Google Drive.",
+        "No ads, no tracking, no account needed.",
+    )
 
     // Reader
     open val openFailed = "This book could not be opened."
@@ -363,6 +381,24 @@ object Turkish : Strings() {
     override val about = "Hakkında"
     override val version = "Sürüm"
     override val aboutText = "Kitapların için sade ve gizliliğe saygılı bir okuyucu. Açık kaynaklıdır; reklam ve izleme içermez."
+    override val materialYou = "Duvar kâğıdından renkler"
+    override val materialYouSub = "Arayüz renklerini duvar kâğıdından alır. Kitap sayfaları kendi temasını korur."
+    override val whatsNew = "Yenilikler"
+    override fun whatsNewIn(v: String) = "$v sürümündeki yenilikler"
+    override val gotIt = "Tamam"
+    override val notNow = "Şimdi değil"
+    override val licenses = "Lisanslar"
+    override val licensesSub = "Biblowl, GPL-3.0-or-later lisanslı özgür bir yazılımdır ve şu açık kaynak parçalarla yapılmıştır."
+    override val checkUpdates = "Güncellemeleri denetle"
+    override val checkUpdatesSub = "En son sürüm sayfasını açar. Biblowl kendiliğinden denetlemez."
+    override val sourceCode = "Kaynak kodu"
+    override val reportProblem = "Sorun bildir"
+    override val welcomeTitle = "Biblowl'a hoş geldin"
+    override val welcomeLines = listOf(
+        "EPUB, PDF, MOBI, çizgi roman ve daha fazlasını telefonundan, bir klasörden ya da ücretsiz bir katalogdan ekle.",
+        "Kitapların, notların ve kaldığın yer bu telefonda kalır. Eşitleme isteğe bağlıdır ve yalnızca kendi Google Drive'ına gider.",
+        "Reklam yok, izleme yok, hesap gerekmez.",
+    )
 
     override val openFailed = "Bu kitap açılamadı."
     override val bookmarkAdded = "Yer imi eklendi"

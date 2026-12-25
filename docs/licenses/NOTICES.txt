@@ -1,0 +1,16 @@
+Biblowl, copyright (C) Mainstein. Free software under the GNU General Public License, version 3 or later. Source code: https://github.com/Mainsteinn/open-shelf
+
+Biblowl is built on these parts. Each keeps its own licence; the full texts follow this list.
+
+• Readium Kotlin Toolkit and Readium CSS: BSD-3-Clause. They include the OpenDyslexic, AccessibleDfA and iA Writer Duospace fonts under the SIL Open Font License 1.1.
+• PDFium and the libraries it bundles: BSD-3-Clause and the licences below. Prebuilt by pdfium-binaries: MIT.
+• DjVuLibre: GPL-2.0-or-later.
+• jsoup: MIT.
+• junrar: UnRAR licence.
+• Coil: Apache-2.0.
+• Kotlin, kotlinx.serialization and kotlinx.coroutines: Apache-2.0.
+• AndroidX and Jetpack Compose: Apache-2.0.
+• Google Play services sign-in, used only for the optional Google Drive sync: Android Software Development Kit License.
+• Literata and Fraunces fonts: SIL Open Font License 1.1.
+
+Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0

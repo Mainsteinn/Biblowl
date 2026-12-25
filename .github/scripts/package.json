@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "Browser check for book pages, see reader-check.js",
+  "dependencies": {
+    "playwright": "1.66.1"
+  }
+}
