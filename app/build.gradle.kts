@@ -58,6 +58,10 @@ tasks.matching { it.name.startsWith("configureCMake") || it.name.startsWith("bui
 }
 
 android {
+    lint {
+        // A SARIF copy of the report feeds GitHub code scanning.
+        sarifReport = true
+    }
     namespace = "dev.mainstein.biblowl"
     compileSdk {
         version = release(37) { minorApiLevel = 1 }

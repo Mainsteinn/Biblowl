@@ -1,0 +1,34 @@
+name: Book report
+description: A book that doesn't open, looks wrong or converts badly
+labels: [book]
+body:
+  - type: dropdown
+    id: format
+    attributes:
+      label: Format
+      options: [EPUB, PDF, DjVu, CBZ, CBR, MOBI, AZW3, FB2, DOCX, RTF, TXT, HTML]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Biblowl and Android version
+      placeholder: Biblowl 1.1.0, Android 16
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Where the book comes from
+      description: A link to a free copy helps most, for example on Project Gutenberg. Please don't attach books you may not share.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What goes wrong
+      description: Does it fail to open, show the wrong cover or title, lose formatting or pictures, or crash?
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Screenshots or anything else
