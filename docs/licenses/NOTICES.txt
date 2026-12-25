@@ -1,4 +1,4 @@
-Biblowl, copyright (C) Mainstein. Free software under the GNU General Public License, version 3 or later. Source code: https://github.com/Mainsteinn/open-shelf
+Biblowl, copyright (C) Mainstein. Free software under the GNU General Public License, version 3 or later. Source code: https://github.com/Mainsteinn/Biblowl
 
 Biblowl is built on these parts. Each keeps its own licence; the full texts follow this list.
 

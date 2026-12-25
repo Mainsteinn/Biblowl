@@ -4,7 +4,7 @@ Thanks for helping Biblowl. Bug reports, book reports and pull requests are all 
 
 ## Reporting problems
 
-- **Bugs and ideas:** open an [issue](https://github.com/Mainsteinn/open-shelf/issues/new/choose). Include the app version, your Android version and the steps that show the problem.
+- **Bugs and ideas:** open an [issue](https://github.com/Mainsteinn/Biblowl/issues/new/choose). Include the app version, your Android version and the steps that show the problem.
 - **A book that doesn't open or looks wrong:** use the **Book report** template. Say which format it is and, if you can, where the book can be downloaded.
 - **Security problems:** please don't open a public issue. Follow [SECURITY.md](SECURITY.md).
 
