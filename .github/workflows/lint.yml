@@ -1,7 +1,7 @@
 name: Lint
 
 # Android lint, including its security checks, on every change and once a week.
-# Findings appear under Security › Code scanning.
+# Findings appear under Security › Code scanning (public repository) and in the lint-report artifact.
 on:
   push:
     branches: [main]
@@ -15,10 +15,25 @@ permissions:
   contents: read
 
 jobs:
+  # Code scanning and Scorecard's public results need a public repository; a private one skips them.
+  visibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      public: ${{ steps.v.outputs.public }}
+    steps:
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: echo "public=$(gh api "repos/$REPO" --jq '.private == false')" >> "$GITHUB_OUTPUT"
+
   lint:
+    needs: visibility
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
+      contents: read
       security-events: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -33,8 +48,14 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon :app:lintRelease
-      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-release.*
+          if-no-files-found: ignore
+      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        if: always() && needs.visibility.outputs.public == 'true'
         with:
           sarif_file: app/build/reports/lint-results-release.sarif
           category: android-lint
