@@ -14,10 +14,16 @@ class App : Application() {
     val importer by lazy { Importer(this, store, publications) }
     val sync by lazy { Sync(this, store) }
 
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        // Before the library start-up providers run, so a failure there is reported too.
+        if (!Sandbox.isIsolated() && !CrashLog.isCrashProcess()) CrashLog.install(this)
+    }
+
     override fun onCreate() {
         super.onCreate()
         // The isolated renderer process has no access to app data; it only hosts the decoders.
-        if (Sandbox.isIsolated()) return
+        if (Sandbox.isIsolated() || CrashLog.isCrashProcess()) return
         Lang.apply(store.settings.value.language)
         store.onChange = { if (sync.enabled) Sync.schedule(this) }
         if (sync.enabled) Sync.schedulePeriodic(this)

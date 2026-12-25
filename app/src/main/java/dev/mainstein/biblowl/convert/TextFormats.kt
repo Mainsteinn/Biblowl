@@ -175,7 +175,8 @@ object Fb2 {
                 "epigraph" -> { sb.append("<div class=\"epigraph\">"); inner(); sb.append("</div>") }
                 "poem", "stanza" -> { sb.append("<div class=\"poem\">"); inner(); sb.append("</div>") }
                 "cite" -> { sb.append("<blockquote class=\"cite\">"); inner(); sb.append("</blockquote>") }
-                "title" -> { sb.append("<h2>"); n.select("p").forEachIndexed { i, p -> if (i > 0) sb.append("<br/>"); p.childNodes().forEach { render(it, sb) } }; sb.append("</h2>") }
+                // Only the title's own paragraphs: searching all descendants made nested titles render exponentially.
+                "title" -> { sb.append("<h2>"); n.children().filter { it.tagName() == "p" }.forEachIndexed { i, p -> if (i > 0) sb.append("<br/>"); p.childNodes().forEach { render(it, sb) } }; sb.append("</h2>") }
                 "image" -> binaries[href(n)]?.let { sb.append("<div class=\"center\"><img src=\"$it\" alt=\"\"/></div>") }
                 "a" -> { sb.append("<a>"); inner(); sb.append("</a>") }
                 "table" -> { sb.append("<table>"); inner(); sb.append("</table>") }

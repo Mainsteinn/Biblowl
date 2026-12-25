@@ -186,7 +186,8 @@ fun CatalogScreen(host: MainActivity) {
                     val known = (Catalogs.defaults.firstOrNull { url.startsWith(it.url) }?.search)
                     template = known ?: runCatching { Catalogs.searchTemplate(f) }.getOrNull() ?: template
                 }
-                .onFailure { error = if (it is java.io.IOException) S.loadFailed else it.message ?: S.loadFailed }
+                // Only the catalog's own explanations are shown; parser messages are not for readers.
+                .onFailure { error = it.message?.takeIf { m -> m == S.catalogLocked || m == S.catalogMissing || m == S.catalogServer } ?: S.loadFailed }
             loading = false
         }
     }
@@ -267,7 +268,7 @@ fun CatalogScreen(host: MainActivity) {
                                             withContext(Dispatchers.IO) { file.outputStream().use { Catalogs.fetchTo(key, it, 1024L * 1024 * 1024) } }
                                             try { App.get(host).importer.importFile(file, "$title.${Catalogs.extFor(acq)}", source = f.title) } finally { file.delete() }
                                         }.onSuccess { host.messages.tryEmit(S.addedToLibrary(it.title)) }
-                                            .onFailure { host.messages.tryEmit(S.importFailed(it.message ?: "")) }
+                                            .onFailure { host.messages.tryEmit(S.importFailed(dev.mainstein.biblowl.sync.Errors.explainImport(it))) }
                                         downloading -= key
                                     }
                                 }) { Icon(Icons.Download, S.download, tint = MaterialTheme.colorScheme.primary) }

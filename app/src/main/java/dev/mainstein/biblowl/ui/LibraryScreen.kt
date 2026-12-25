@@ -455,7 +455,7 @@ private fun BookSheet(host: MainActivity, b: Book, collections: List<ShelfCollec
                     scope.launch {
                         runCatching { app.sync.download(b) }
                             .onSuccess { host.messages.tryEmit(S.downloaded) }
-                            .onFailure { host.messages.tryEmit(it.message ?: S.downloadFailed) }
+                            .onFailure { host.messages.tryEmit(S.downloadFailed + " " + dev.mainstein.biblowl.sync.Errors.explain(it)) }
                         downloading = false
                     }
                 }

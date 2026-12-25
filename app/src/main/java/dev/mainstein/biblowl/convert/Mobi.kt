@@ -25,8 +25,10 @@ class Mobi(private val data: ByteArray) {
     private fun u16(o: Int) = (u8(o) shl 8) or u8(o + 1)
     private fun u32(o: Int) = (u8(o) shl 24) or (u8(o + 1) shl 16) or (u8(o + 2) shl 8) or u8(o + 3)
     private fun record(i: Int): ByteArray {
+        // Offsets come from the file: copyOfRange would pad a range past the end with zeros, up to gigabytes.
         val start = recordOffsets[i]
-        val end = if (i + 1 < recordOffsets.size) recordOffsets[i + 1] else data.size
+        val end = (if (i + 1 < recordOffsets.size) recordOffsets[i + 1] else data.size).coerceAtMost(data.size)
+        if (start < 0 || start > end) throw java.io.IOException("Broken record table")
         return data.copyOfRange(start, end)
     }
 
@@ -62,19 +64,21 @@ class Mobi(private val data: ByteArray) {
             if (r32(128) and 0x40 != 0) {
                 var o = 16 + headerLen
                 if (o + 12 <= r.size && String(r, o, 4, Charsets.ISO_8859_1) == "EXTH") {
-                    val count = r32(o + 8)
+                    // The count comes from the file: stop at the first entry that doesn't fit instead of skipping
+                    // ahead up to two billion times.
+                    val count = r32(o + 8).coerceIn(0, 4096)
                     o += 12
-                    repeat(count) {
-                        if (o + 8 > r.size) return@repeat
+                    for (k in 0 until count) {
+                        if (o + 8 > r.size) break
                         val type = r32(o); val len = r32(o + 4)
-                        if (len < 8 || o + len > r.size) return@repeat
+                        if (len < 8 || o + len > r.size || o + len < o) break
                         exth.getOrPut(type) { mutableListOf() } += r.copyOfRange(o + 8, o + len)
                         o += len
                     }
                 }
             }
             val nameOff = r32(84); val nameLen = r32(88)
-            if (nameOff > 0 && nameOff + nameLen <= r.size) fullName = String(r, nameOff, nameLen, encoding)
+            if (nameOff > 0 && nameLen in 0..1024 && nameOff + nameLen <= r.size) fullName = String(r, nameOff, nameLen, encoding)
         }
         return Header(
             base = base,
@@ -109,7 +113,10 @@ class Mobi(private val data: ByteArray) {
 
         // Text
         val huff = if (h.compression == 17480) Huff(h) else null
-        val out = java.io.ByteArrayOutputStream(h.textLength.coerceIn(1024, 16 * 1024 * 1024))
+        
+        val out = java.io.ByteArrayOutputStream(h.textLength.coerceIn(1024, 4 * 1024 * 1024))
+        // Kindle compression shrinks text a few times at most: a small file that unpacks to far more is broken or hostile.
+        val textLimit = minOf(Limits.ENTRY, maxOf(1L * 1024 * 1024, data.size * 32L))
         for (i in 1..h.textRecords) {
             val idx = h.base + i
             if (idx >= recordOffsets.size) break
@@ -123,7 +130,7 @@ class Mobi(private val data: ByteArray) {
                 },
             )
             // The header's sizes are not trusted: stop a file that expands without end.
-            if (out.size() > Limits.ENTRY) error("Book text is too large")
+            if (out.size() > textLimit) error("Book text is too large")
         }
         var raw = out.toByteArray()
         if (h.textLength in 1 until raw.size) raw = raw.copyOf(h.textLength)
@@ -294,7 +301,9 @@ class Mobi(private val data: ByteArray) {
                 val bytes = cache[r] ?: run {
                     val (rec, off) = entries[r]
                     val len = ByteBuffer.wrap(rec).getShort(off).toInt() and 0xFFFF
-                    val raw = rec.copyOfRange(off + 2, off + 2 + (len and 0x7FFF))
+                    val end = off + 2 + (len and 0x7FFF)
+                    if (end > rec.size) error("Bad HUFF dictionary")
+                    val raw = rec.copyOfRange(off + 2, end)
                     val v = if (len and 0x8000 != 0) raw else unpack(raw, depth + 1)
                     cache[r] = v
                     v

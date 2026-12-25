@@ -38,4 +38,11 @@ object Limits {
         }
         return out.toByteArray()
     }
+
+    /** A memory buffer that refuses to grow past [max] bytes, for decoders that trust a size given in the file. */
+    class CappedBuffer(private val max: Long) : ByteArrayOutputStream() {
+        override fun write(b: Int) { check(1); super.write(b) }
+        override fun write(b: ByteArray, off: Int, len: Int) { check(len); super.write(b, off, len) }
+        private fun check(more: Int) { if (size().toLong() + more > max) throw IOException("File is too large") }
+    }
 }

@@ -55,7 +55,7 @@ class Sync(private val context: Context, private val store: Store) {
             store.updateSync { it.copy(lastSync = Store.now(), lastError = "") }
             Result.success(Unit)
         } catch (e: Exception) {
-            store.updateSync { it.copy(lastError = e.message ?: e.javaClass.simpleName, dirty = it.dirty || wasDirty) }
+            store.updateSync { it.copy(lastError = Errors.explain(e), dirty = it.dirty || wasDirty) }
             Result.failure(e)
         } finally {
             _running.value = false

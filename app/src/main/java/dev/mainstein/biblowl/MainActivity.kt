@@ -31,17 +31,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.google.android.gms.auth.api.identity.Identity
 import dev.mainstein.biblowl.reader.ReaderActivity
+import dev.mainstein.biblowl.sync.Errors
 import dev.mainstein.biblowl.sync.DriveAuth
 import dev.mainstein.biblowl.sync.Sync
 import dev.mainstein.biblowl.ui.CatalogScreen
@@ -72,7 +75,7 @@ class MainActivity : ComponentActivity() {
             runCatching {
                 val r = Identity.getAuthorizationClient(this@MainActivity).getAuthorizationResultFromIntent(res.data)
                 if (r.accessToken != null) connected()
-            }.onFailure { messages.tryEmit(S.signInFailed) }
+            }.onFailure { messages.tryEmit(S.signInFailed + ". " + Errors.explain(it)) }
         }
     }
 
@@ -119,7 +122,7 @@ class MainActivity : ComponentActivity() {
                 messages.tryEmit(S.importing(ok + 1, uris.size))
                 runCatching { app.importer.import(u) }
                     .onSuccess { ok++; last = it.id }
-                    .onFailure { messages.tryEmit(S.importFailed(it.message ?: "")) }
+                    .onFailure { messages.tryEmit(S.importFailed(Errors.explainImport(it))) }
             }
             if (ok > 0) messages.tryEmit(S.imported(ok))
             if (openSingle && ok == 1) last?.let { open(it) }
@@ -143,7 +146,7 @@ class MainActivity : ComponentActivity() {
                     if (r.hasResolution() && pi != null) signIn.launch(IntentSenderRequest.Builder(pi.intentSender).build())
                     else connected()
                 }
-                .onFailure { messages.tryEmit(S.signInFailed + " " + (it.message ?: "")) }
+                .onFailure { messages.tryEmit(S.signInFailed + ". " + Errors.explain(it)) }
         }
     }
 
@@ -152,22 +155,22 @@ class MainActivity : ComponentActivity() {
             .onSuccess {
                 Sync.schedulePeriodic(this)
                 messages.tryEmit(S.syncing)
-                app.sync.run().onFailure { e -> messages.tryEmit(S.syncFailed(e.message ?: "")) }
+                app.sync.run().onFailure { e -> messages.tryEmit(S.syncFailed(Errors.explain(e))) }
             }
-            .onFailure { messages.tryEmit(S.syncFailed(it.message ?: "")) }
+            .onFailure { messages.tryEmit(S.syncFailed(Errors.explain(it))) }
     }
 
     fun syncNow() = lifecycleScope.launch {
-        app.sync.run().onSuccess { messages.tryEmit(S.synced) }.onFailure { messages.tryEmit(S.syncFailed(it.message ?: "")) }
+        app.sync.run().onSuccess { messages.tryEmit(S.synced) }.onFailure { messages.tryEmit(S.syncFailed(Errors.explain(it))) }
     }
 
     @Composable
     private fun Home() {
-        var tab by rememberSaveable { mutableStateOf(0) }
+        var tab by rememberSaveable { mutableIntStateOf(0) }
         val snack = remember { SnackbarHostState() }
         val scope = rememberCoroutineScope()
         LaunchedEffect(Unit) { messages.collect { m -> scope.launch { snack.currentSnackbarData?.dismiss(); snack.showSnackbar(m) } } }
-        val wide = LocalConfiguration.current.screenWidthDp >= 600
+        val wide = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= 600.dp
         val tabs = listOf(S.library to Icons.Shelf, S.catalog to Icons.Globe, S.stats to Icons.Chart, S.settings to Icons.Gear)
         Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxSize()) {

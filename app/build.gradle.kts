@@ -113,7 +113,18 @@ android {
         isCoreLibraryDesugaringEnabled = true
     }
     buildFeatures { compose = true; buildConfig = true; aidl = true }
-    testOptions { unitTests.isIncludeAndroidResources = true }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            it.maxHeapSize = "2g"
+            // -PfuzzIterations=N runs the converter fuzz tests longer; -PfuzzSeconds=N runs Jazzer for N seconds.
+            it.systemProperty("fuzz.iterations", providers.gradleProperty("fuzzIterations").getOrElse("0"))
+            it.systemProperty("fuzz.seconds", providers.gradleProperty("fuzzSeconds").getOrElse("0"))
+            it.systemProperty("fuzz.dir", layout.buildDirectory.dir("fuzz").get().asFile.path)
+            // -Pmonkey=SEED lets MonkeyTest tap around at random; without it it is skipped.
+            it.systemProperty("monkey.seed", providers.gradleProperty("monkey").getOrElse("0"))
+        }
+    }
     dependenciesInfo { includeInApk = false; includeInBundle = false }
     packaging {
         resources.excludes += listOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/DEPENDENCIES", "/META-INF/LICENSE*", "/META-INF/NOTICE*")
@@ -149,6 +160,8 @@ dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("com.code-intelligence:jazzer-api:0.30.0")
+    testImplementation("com.code-intelligence:jazzer:0.30.0")
     testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.test.ext:junit:1.3.0")
     testImplementation("io.github.takahirom.roborazzi:roborazzi:1.81.0")

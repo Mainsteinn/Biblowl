@@ -157,11 +157,15 @@ class Importer(private val context: Context, private val store: Store, private v
                     if (h.fullUnpackSize > dev.mainstein.biblowl.convert.Limits.ENTRY || total > 4L * dev.mainstein.biblowl.convert.Limits.TOTAL) {
                         throw java.io.IOException("Archive is too large")
                     }
-                    val bytes = java.io.ByteArrayOutputStream().also { rar.extractFile(h, it) }.toByteArray()
+                    // The header's size is only a claim: the buffer itself enforces the limit.
+                    val bytes = dev.mainstein.biblowl.convert.Limits.CappedBuffer(dev.mainstein.biblowl.convert.Limits.ENTRY).also { rar.extractFile(h, it) }.toByteArray()
                     val entry = ZipEntry("%04d.%s".format(i, h.fileName.substringAfterLast('.').lowercase())).apply {
                         method = ZipEntry.STORED; size = bytes.size.toLong(); compressedSize = size
                         crc = CRC32().apply { update(bytes) }.value
                     }
+                    // Count what was really unpacked, not what the header claimed.
+                    total += bytes.size - h.fullUnpackSize.coerceAtLeast(0)
+                    if (total > 4L * dev.mainstein.biblowl.convert.Limits.TOTAL) throw java.io.IOException("Archive is too large")
                     zip.putNextEntry(entry); zip.write(bytes); zip.closeEntry()
                 }
             }

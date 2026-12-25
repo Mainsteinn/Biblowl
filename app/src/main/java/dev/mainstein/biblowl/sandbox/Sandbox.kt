@@ -21,6 +21,8 @@ import java.io.File
 import java.io.IOException
 
 /** Client side of [SandboxService]: PDF and DjVu files are only ever decoded there. */
+// Holds only the application context, which lives as long as the process.
+@android.annotation.SuppressLint("StaticFieldLeak")
 object Sandbox {
     fun isIsolated(): Boolean =
         if (Build.VERSION.SDK_INT >= 28) Process.isIsolated() else (Process.myUid() % 100000) in 99000..99999

@@ -15,6 +15,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
@@ -91,14 +93,14 @@ class ReaderUi {
     var status by mutableStateOf<String?>(null)
     var locator by mutableStateOf<Locator?>(null)
     var toc by mutableStateOf<List<TocEntry>>(emptyList())
-    var pages by mutableStateOf(0)
+    var pages by mutableIntStateOf(0)
     var panel by mutableStateOf(Panel.None)
     var editing by mutableStateOf<Annotation?>(null)
     var ttsActive by mutableStateOf(false)
     var ttsPlaying by mutableStateOf(false)
     var autoScroll by mutableStateOf(false)
     var autoPaused by mutableStateOf(false)
-    var sleepUntil by mutableStateOf(0L)
+    var sleepUntil by mutableLongStateOf(0L)
     var searching by mutableStateOf(false)
     var results by mutableStateOf<List<SearchHit>>(emptyList())
     var query by mutableStateOf("")

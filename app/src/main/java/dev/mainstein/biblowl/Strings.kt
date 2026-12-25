@@ -10,6 +10,16 @@ open class Strings {
     open val settings = "Settings"
 
     open val signInFailed = "Sign-in failed"
+    open val needsPlayServices = "Google sign-in needs Google Play services on this device."
+    open val offline = "No internet connection."
+    open val signInCancelled = "Sign-in was cancelled."
+    open val signInExpired = "Sign in to Google again to keep syncing."
+    open val driveBusy = "Google Drive is busy right now. Biblowl will try again later."
+    open val somethingWentWrong = "Something went wrong. Try again in a moment."
+    open val drmProtected = "It is protected with DRM, which Biblowl can't open."
+    open val unsupportedFile = "This kind of file isn't supported."
+    open val fileTooLarge = "The file is too large."
+    open val fileDamaged = "The file may be damaged or use a layout Biblowl doesn't know."
     open fun importing(n: Int, total: Int) = "Adding $n of $total…"
     open fun importFailed(msg: String) = "Could not add the book. $msg".trim()
     open fun imported(n: Int) = if (n == 1) "1 book added" else "$n books added"
@@ -151,6 +161,11 @@ open class Strings {
     open val strike = "Strike"
     open val copy = "Copy"
     open val copied = "Copied"
+    open val crashTitle = "Biblowl closed unexpectedly"
+    open val crashBody = "Nothing was sent anywhere. If it happens again, copy this report and add it to a bug report on GitHub. It holds the app and Android versions, the phone model and where the app failed, without your books."
+    open val copyReport = "Copy report"
+    open val restart = "Restart"
+    open val noCrashReport = "No report was saved."
     open val shareQuote = "Share quote"
     open val define = "Define"
     open val translate = "Translate"
@@ -214,6 +229,16 @@ object Turkish : Strings() {
     override val settings = "Ayarlar"
 
     override val signInFailed = "Google ile giriş yapılamadı"
+    override val needsPlayServices = "Google ile giriş için bu cihazda Google Play Hizmetleri gerekiyor."
+    override val offline = "İnternet bağlantısı yok."
+    override val signInCancelled = "Giriş iptal edildi."
+    override val signInExpired = "Eşitlemeye devam etmek için Google'a yeniden giriş yap."
+    override val driveBusy = "Google Drive şu an meşgul. Biblowl daha sonra yeniden deneyecek."
+    override val somethingWentWrong = "Bir şeyler ters gitti. Biraz sonra yeniden dene."
+    override val drmProtected = "Kitap DRM ile korunuyor; Biblowl bunu açamaz."
+    override val unsupportedFile = "Bu dosya türü desteklenmiyor."
+    override val fileTooLarge = "Dosya çok büyük."
+    override val fileDamaged = "Dosya bozuk olabilir ya da Biblowl'un tanımadığı bir düzende."
     override fun importing(n: Int, total: Int) = "Ekleniyor: $n / $total"
     override fun importFailed(msg: String) = "Kitap eklenemedi. $msg".trim()
     override fun imported(n: Int) = "$n kitap eklendi"
@@ -353,6 +378,11 @@ object Turkish : Strings() {
     override val strike = "Üstünü çiz"
     override val copy = "Kopyala"
     override val copied = "Kopyalandı"
+    override val crashTitle = "Biblowl beklenmedik şekilde kapandı"
+    override val crashBody = "Hiçbir yere bir şey gönderilmedi. Tekrar olursa bu raporu kopyalayıp GitHub'da bir hata bildirimine ekleyebilirsin. Raporda uygulama ve Android sürümü, telefon modeli ve hatanın yeri var; kitapların yok."
+    override val copyReport = "Raporu kopyala"
+    override val restart = "Yeniden başlat"
+    override val noCrashReport = "Kaydedilmiş bir rapor yok."
     override val shareQuote = "Alıntı paylaş"
     override val define = "Sözlükte bak"
     override val translate = "Çevir"
@@ -411,6 +441,8 @@ object Turkish : Strings() {
 
 object Lang {
     private val english = Strings()
+    // The device's language when the app started; Locale.setDefault below changes the default afterwards.
+    @Suppress("ConstantLocale")
     private val systemLocale: Locale = Locale.getDefault()
     var current: Strings = pick("system")
         private set
