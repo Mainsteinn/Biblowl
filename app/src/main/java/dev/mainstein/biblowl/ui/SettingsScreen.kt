@@ -94,6 +94,8 @@ fun SettingsScreen(host: MainActivity) {
             }
         }
 
+        Section(S.backupSection) { BackupSection(host) }
+
         Section(S.appearance) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("system" to S.themeSystem, "light" to S.themeLight, "dark" to S.themeDark).forEach { (k, l) ->

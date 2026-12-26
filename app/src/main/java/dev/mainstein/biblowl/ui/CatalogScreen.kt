@@ -1,5 +1,6 @@
 package dev.mainstein.biblowl.ui
 
+import androidx.core.content.edit
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -73,6 +74,16 @@ object Catalogs {
     )
 
     private fun hidden(c: android.content.Context) = c.getSharedPreferences("catalogs", 0).getStringSet("hidden", emptySet()).orEmpty()
+
+    /** Built-in catalogs the person removed. */
+    fun hiddenUrls(c: android.content.Context): Set<String> = hidden(c)
+
+    /** Removes built-in catalogs, as a restored backup asks. */
+    fun hide(c: android.content.Context, urls: Collection<String>) {
+        val add = urls.filter { u -> defaults.any { it.url == u } }
+        if (add.isEmpty()) return
+        c.getSharedPreferences("catalogs", 0).edit { putStringSet("hidden", hidden(c) + add) }
+    }
 
     /** Built-in catalogs the user has not removed, then their own. */
     fun visible(c: android.content.Context): List<Entry> = defaults.filterNot { it.url in hidden(c) } + custom(c)

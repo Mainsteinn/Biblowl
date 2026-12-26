@@ -67,6 +67,21 @@ class ScreenshotTest {
         shot("settings")
     }
 
+    @Test fun backup() {
+        rule.onNodeWithContentDescription(S.settings).performClick()
+        rule.onNodeWithText(S.backUp).performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        rule.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/outputs/roborazzi/backup.png")
+    }
+
+    @Test fun restore() {
+        dev.mainstein.biblowl.ui.Backups.pending.value =
+            dev.mainstein.biblowl.ui.Backups.Pending(android.net.Uri.EMPTY, System.currentTimeMillis() - 3 * 86_400_000L, 48, 112, 46)
+        rule.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/outputs/roborazzi/restore.png")
+        dev.mainstein.biblowl.ui.Backups.pending.value = null
+    }
+
     @Test fun about() {
         rule.onNodeWithContentDescription(S.settings).performClick()
         rule.onNodeWithText(S.licenses).performScrollTo()
@@ -123,6 +138,8 @@ class ScreenshotTest {
                     ),
                 )
                 app.importer.saveCover(id, Importer.generatedCover(title, author, id))
+                // On the phone, as most books are; no screen here opens one.
+                java.io.File(store.booksDir, "$id.epub").writeText("x")
             }
             val today = LocalDate.now()
             val mins = listOf(34, 52, 0, 21, 45, 63, 28)

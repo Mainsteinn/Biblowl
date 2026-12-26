@@ -296,7 +296,7 @@ private fun BookTile(b: Book, local: Boolean, picked: Boolean, onOpen: () -> Uni
         Box(Modifier.graphicsLayer { scaleX = scale; scaleY = scale }) {
             Cover(b, Modifier.fillMaxWidth().aspectRatio(2f / 3f).border(if (picked) 3.dp else 1.dp,
                 if (picked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(6.dp)))
-            if (!local) Badge(Icons.CloudDown, Modifier.align(Alignment.TopEnd).padding(6.dp))
+            if (!local) Badge(if (b.driveFile != null) Icons.CloudDown else Icons.File, Modifier.align(Alignment.TopEnd).padding(6.dp))
             if (b.favorite) Badge(Icons.StarFilled, Modifier.align(Alignment.TopStart).padding(6.dp))
             if (picked) Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp)) {
                 Icon(Icons.Check, null, Modifier.padding(4.dp).size(16.dp), tint = MaterialTheme.colorScheme.onPrimary)
@@ -356,7 +356,7 @@ private fun BookRow(b: Book, local: Boolean, picked: Boolean, onOpen: () -> Unit
             Spacer(Modifier.height(2.dp))
             ProgressLine(b, b.format.uppercase())
         }
-        if (!local) Icon(Icons.CloudDown, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(18.dp))
+        if (!local) Icon(if (b.driveFile != null) Icons.CloudDown else Icons.File, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(18.dp))
         IconButton(onMore) { Icon(Icons.More, S.more) }
     }
 }
@@ -448,7 +448,8 @@ private fun BookSheet(host: MainActivity, b: Book, collections: List<ShelfCollec
                 item { FilterChip(false, { newCollection = "" }, label = { Text(S.newCollection) }, leadingIcon = { Icon(Icons.Plus, null, Modifier.size(16.dp)) }) }
             }
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            SheetAction(Icons.Book, if (local) S.read else S.downloadAndRead) { onDismiss(); host.open(b.id) }
+            if (local || b.driveFile != null) SheetAction(Icons.Book, if (local) S.read else S.downloadAndRead) { onDismiss(); host.open(b.id) }
+            else SheetAction(Icons.File, S.addFileAgain, S.fileMissing) { onDismiss(); host.addFiles() }
             if (!local && b.driveFile != null) SheetAction(Icons.CloudDown, if (downloading) S.downloading else S.download) {
                 if (!downloading) {
                     downloading = true

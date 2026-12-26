@@ -163,6 +163,36 @@ open class Strings {
         "Your books, notes and reading place stay on this phone. Sync is optional and goes only to your own Google Drive.",
         "No ads, no tracking, no account needed.",
     )
+    open val backupSection = "Backup"
+    open val backupSub = "Your notes, highlights, reading progress, collections, catalogues and settings in one file that you keep. Restoring adds to what is here and never deletes anything."
+    open val backUp = "Back up"
+    open val restore = "Restore"
+    open fun lastBackup(date: String) = "Last backup: $date"
+    open val backupWhat = "What should the backup hold?"
+    open val backupSmall = "Notes, progress and settings"
+    open val backupSmallSub = "A small file. After restoring it, add the book files again and their notes come back with them."
+    open val backupFull = "Everything, with the book files"
+    open fun backupFullSub(size: String) = "About $size."
+    open val backupNoFiles = "There are no book files on this phone."
+    open val backingUp = "Backing up…"
+    open val restoring = "Restoring…"
+    open fun progressOf(done: Int, total: Int) = "$done of $total books"
+    open val backupDone = "Backup saved"
+    open val backupFailed = "Could not save the backup."
+    open val restoreQ = "Restore this backup?"
+    open fun restoreSummary(date: String, books: Int, notes: Int, files: Int) =
+        "Made on $date: ${count(books, "book", "books")}, ${count(notes, "note or highlight", "notes and highlights")}" +
+            if (files > 0) ", ${count(files, "book file", "book files")}." else "."
+    open val restoreNote = "Nothing on this phone is deleted. Where both have a change, the newer one is kept."
+    open fun restoreDone(books: Int, files: Int) =
+        "Restored ${count(books, "book", "books")}" + if (files > 0) " and ${count(files, "book file", "book files")}" else ""
+    open fun restoreSkipped(n: Int) = "${count(n, "file", "files")} could not be used"
+    open val notABackup = "This file is not a Biblowl backup."
+    open val restoreFailed = "Could not restore the backup."
+    open val noSpace = "There is not enough free space on this phone."
+    open val fileMissing = "This book's file is not on this phone. Add the file again to read it; its notes are waiting."
+    open val addFileAgain = "Add the book file"
+    protected fun count(n: Int, one: String, many: String) = if (n == 1) "1 $one" else "$n $many"
 
     // Reader
     open val openFailed = "This book could not be opened."
@@ -399,6 +429,34 @@ object Turkish : Strings() {
         "Kitapların, notların ve kaldığın yer bu telefonda kalır. Eşitleme isteğe bağlıdır ve yalnızca kendi Google Drive'ına gider.",
         "Reklam yok, izleme yok, hesap gerekmez.",
     )
+    override val backupSection = "Yedekleme"
+    override val backupSub = "Notların, vurguların, okuma ilerlemen, koleksiyonların, katalogların ve ayarların, sakladığın tek bir dosyada. Geri yükleme buradakilere ekler, hiçbir şeyi silmez."
+    override val backUp = "Yedekle"
+    override val restore = "Geri yükle"
+    override fun lastBackup(date: String) = "Son yedek: $date"
+    override val backupWhat = "Yedekte neler olsun?"
+    override val backupSmall = "Notlar, ilerleme ve ayarlar"
+    override val backupSmallSub = "Küçük bir dosya. Geri yükledikten sonra kitap dosyalarını yeniden eklediğinde notları da geri gelir."
+    override val backupFull = "Her şey, kitap dosyalarıyla"
+    override fun backupFullSub(size: String) = "Yaklaşık $size."
+    override val backupNoFiles = "Bu telefonda kitap dosyası yok."
+    override val backingUp = "Yedekleniyor…"
+    override val restoring = "Geri yükleniyor…"
+    override fun progressOf(done: Int, total: Int) = "$total kitaptan $done tanesi"
+    override val backupDone = "Yedek kaydedildi"
+    override val backupFailed = "Yedek kaydedilemedi."
+    override val restoreQ = "Bu yedek geri yüklensin mi?"
+    override fun restoreSummary(date: String, books: Int, notes: Int, files: Int) =
+        "$date tarihli: $books kitap, $notes not ve vurgu" + if (files > 0) ", $files kitap dosyası." else "."
+    override val restoreNote = "Bu telefondaki hiçbir şey silinmez. İkisinde de değişiklik varsa yenisi korunur."
+    override fun restoreDone(books: Int, files: Int) =
+        "$books kitap" + (if (files > 0) " ve $files kitap dosyası" else "") + " geri yüklendi"
+    override fun restoreSkipped(n: Int) = "$n dosya kullanılamadı"
+    override val notABackup = "Bu dosya bir Biblowl yedeği değil."
+    override val restoreFailed = "Yedek geri yüklenemedi."
+    override val noSpace = "Bu telefonda yeterli boş alan yok."
+    override val fileMissing = "Bu kitabın dosyası bu telefonda yok. Okumak için dosyayı yeniden ekle; notları seni bekliyor."
+    override val addFileAgain = "Kitap dosyasını ekle"
 
     override val openFailed = "Bu kitap açılamadı."
     override val bookmarkAdded = "Yer imi eklendi"

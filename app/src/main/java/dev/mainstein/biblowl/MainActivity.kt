@@ -82,6 +82,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val createBackupFile = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) dev.mainstein.biblowl.ui.Backups.save(this, uri)
+    }
+    private val openBackupFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) dev.mainstein.biblowl.ui.Backups.inspect(this, uri)
+    }
+
+    fun createBackup(withFiles: Boolean) {
+        dev.mainstein.biblowl.ui.Backups.choose(this, withFiles)
+        createBackupFile.launch(dev.mainstein.biblowl.ui.Backups.suggestedName())
+    }
+
+    fun pickBackup() = openBackupFile.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -139,7 +153,15 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    fun open(bookId: String) = startActivity(Intent(this, ReaderActivity::class.java).putExtra(ReaderActivity.EXTRA_BOOK, bookId))
+    fun open(bookId: String) {
+        val b = app.store.book(bookId)
+        // Restored from a backup without its file, and not on Drive either: there is nothing to open or download.
+        if (b != null && b.driveFile == null && app.store.bookFile(bookId) == null) {
+            messages.tryEmit(S.fileMissing)
+            return
+        }
+        startActivity(Intent(this, ReaderActivity::class.java).putExtra(ReaderActivity.EXTRA_BOOK, bookId))
+    }
 
     fun connectDrive() {
         lifecycleScope.launch {
@@ -173,6 +195,10 @@ class MainActivity : ComponentActivity() {
         val snack = remember { SnackbarHostState() }
         val scope = rememberCoroutineScope()
         LaunchedEffect(Unit) { messages.collect { m -> scope.launch { snack.currentSnackbarData?.dismiss(); snack.showSnackbar(m) } } }
+        LaunchedEffect(Unit) {
+            dev.mainstein.biblowl.ui.Backups.outcome.collect { m -> if (m != null) { dev.mainstein.biblowl.ui.Backups.outcome.value = null; messages.tryEmit(m) } }
+        }
+        dev.mainstein.biblowl.ui.BackupDialogs()
         val wide = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= 600.dp
         val tabs = listOf(S.library to Icons.Shelf, S.catalog to Icons.Globe, S.stats to Icons.Chart, S.settings to Icons.Gear)
         val code = BuildConfig.VERSION_CODE

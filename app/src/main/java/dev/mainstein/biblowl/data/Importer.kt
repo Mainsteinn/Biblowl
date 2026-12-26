@@ -84,6 +84,21 @@ class Importer(private val context: Context, private val store: Store, private v
         Unit
     }
 
+    /**
+     * A converted book restored from a backup that holds only its readable copy (EPUB or CBZ), not the original:
+     * the copy is opened and checked like any other book of its kind on the way in, and its cover taken from it.
+     */
+    suspend fun restoreReadable(book: Book, file: File, ext: String) = withContext(Dispatchers.IO) {
+        require(ext == "epub" || ext == "cbz") { "Not a readable copy" }
+        try {
+            prepare(book.id, file, ext, book.fileName)
+        } catch (e: Exception) {
+            store.bookFile(book.id)?.delete()
+            throw e
+        }
+        Unit
+    }
+
     class Meta(val title: String, val author: String, val series: String = "", val seriesIndex: Double? = null, val language: String = "")
 
     private suspend fun prepare(id: String, original: File, format: String, name: String, keepCover: Boolean = false): Meta {

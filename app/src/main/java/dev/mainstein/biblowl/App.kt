@@ -13,6 +13,8 @@ class App : Application() {
     val publications by lazy { Publications(this) }
     val importer by lazy { Importer(this, store, publications) }
     val sync by lazy { Sync(this, store) }
+    /** Work that must outlive a screen, such as a backup or a restore. */
+    val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
