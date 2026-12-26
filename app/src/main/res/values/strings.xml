@@ -1,4 +1,7 @@
 <resources>
     <string name="app_name" translatable="false">Biblowl</string>
     <string name="open_with">Add to Biblowl</string>
+    <string name="widget_name">Continue reading</string>
+    <string name="widget_description">Opens the book you are reading at your place.</string>
+    <string name="widget_sample_title" translatable="false">Pride and Prejudice</string>
 </resources>

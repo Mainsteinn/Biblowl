@@ -161,6 +161,7 @@ class ReaderActivity : AppCompatActivity() {
             return
         }
         book = b
+        dev.mainstein.biblowl.widget.HomeScreen.reportOpened(this, b.id)
 
         container = FragmentContainerView(this).apply { this.id = View.generateViewId() }
         warmth = View(this).apply { isClickable = false; isFocusable = false }
@@ -194,6 +195,8 @@ class ReaderActivity : AppCompatActivity() {
         var file = store.bookFile(book.id)
         if (file == null) {
             if (book.driveFile == null) {
+                // Opened from the widget or a shortcut after a restore without book files.
+                android.widget.Toast.makeText(this, S.fileMissing, android.widget.Toast.LENGTH_LONG).show()
                 finish()
                 return
             }

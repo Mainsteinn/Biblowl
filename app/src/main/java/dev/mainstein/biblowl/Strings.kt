@@ -192,6 +192,11 @@ open class Strings {
     open val noSpace = "There is not enough free space on this phone."
     open val fileMissing = "This book's file is not on this phone. Add the file again to read it; its notes are waiting."
     open val addFileAgain = "Add the book file"
+    open val widgetEmpty = "No book in progress"
+    open val widgetEmptySub = "Tap to open your library"
+    open val bookGone = "This book is no longer in your library"
+    open val recentShortcuts = "Recent books on the app icon"
+    open val recentShortcutsSub = "Touch and hold the Biblowl icon to open them. Turn this off to keep book titles out of your launcher and its search."
     protected fun count(n: Int, one: String, many: String) = if (n == 1) "1 $one" else "$n $many"
 
     // Reader
@@ -457,6 +462,11 @@ object Turkish : Strings() {
     override val noSpace = "Bu telefonda yeterli boş alan yok."
     override val fileMissing = "Bu kitabın dosyası bu telefonda yok. Okumak için dosyayı yeniden ekle; notları seni bekliyor."
     override val addFileAgain = "Kitap dosyasını ekle"
+    override val widgetEmpty = "Okunan kitap yok"
+    override val widgetEmptySub = "Kitaplığını açmak için dokun"
+    override val bookGone = "Bu kitap artık kitaplığında yok"
+    override val recentShortcuts = "Uygulama simgesinde son kitaplar"
+    override val recentShortcutsSub = "Açmak için Biblowl simgesine dokunup basılı tut. Kitap adlarının ana ekran uygulamasında ve aramasında görünmesini istemiyorsan kapat."
 
     override val openFailed = "Bu kitap açılamadı."
     override val bookmarkAdded = "Yer imi eklendi"

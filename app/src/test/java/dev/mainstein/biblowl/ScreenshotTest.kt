@@ -82,6 +82,33 @@ class ScreenshotTest {
         dev.mainstein.biblowl.ui.Backups.pending.value = null
     }
 
+    @Test fun widget() = widgetShot("widget", 110)
+
+    @Test @Config(qualifiers = "+night")
+    fun widgetDark() = widgetShot("widget-dark", 170)
+
+    /** The home screen widget at a 4x1 or 4x2 size, on a plain wallpaper. */
+    private fun widgetShot(name: String, heightDp: Int) {
+        val app = ApplicationProvider.getApplicationContext<App>()
+        val d = app.resources.displayMetrics.density
+        val widget = dev.mainstein.biblowl.widget.HomeScreen.views(app).apply(app, android.widget.FrameLayout(app))
+        val wall = android.widget.FrameLayout(app).apply {
+            setBackgroundColor(0xFF6F8399.toInt())
+            val pad = (16 * d).toInt()
+            setPadding(pad, pad, pad, pad)
+            addView(widget, android.widget.FrameLayout.LayoutParams((340 * d).toInt(), (heightDp * d).toInt()))
+        }
+        val w = ((340 + 32) * d).toInt(); val h = ((heightDp + 32) * d).toInt()
+        wall.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY),
+            android.view.View.MeasureSpec.makeMeasureSpec(h, android.view.View.MeasureSpec.EXACTLY))
+        wall.layout(0, 0, w, h)
+        // Drawn straight to a bitmap: a widget lives outside any activity.
+        val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        wall.draw(android.graphics.Canvas(bmp))
+        java.io.File("build/outputs/roborazzi").mkdirs()
+        java.io.File("build/outputs/roborazzi/$name.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
     @Test fun about() {
         rule.onNodeWithContentDescription(S.settings).performClick()
         rule.onNodeWithText(S.licenses).performScrollTo()

@@ -1,3 +1,9 @@
 <resources>
     <color name="ic_launcher_background">#3E3278</color>
+    <!-- Home screen widget, in the app's paper and navy palette. -->
+    <color name="widget_surface">#FFFFFF</color>
+    <color name="widget_ink">#14202E</color>
+    <color name="widget_muted">#5B6778</color>
+    <color name="widget_accent">#1F3A5F</color>
+    <color name="widget_track">#DCE3EC</color>
 </resources>

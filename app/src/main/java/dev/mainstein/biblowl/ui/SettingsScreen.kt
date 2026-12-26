@@ -107,6 +107,10 @@ fun SettingsScreen(host: MainActivity) {
                 Toggle(S.materialYou, settings.dynamicColor) { v -> store.updateSettings { it.copy(dynamicColor = v) } }
                 Text(S.materialYouSub, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            var shortcuts by remember { mutableStateOf(dev.mainstein.biblowl.widget.HomeScreen.shortcutsOn(host)) }
+            Spacer(Modifier.height(4.dp))
+            Toggle(S.recentShortcuts, shortcuts) { v -> shortcuts = v; dev.mainstein.biblowl.widget.HomeScreen.setShortcutsOn(host, v) }
+            Text(S.recentShortcutsSub, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
         Section(S.language) {

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A plain cover for the widget picker's preview. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="60dp" android:height="90dp" android:viewportWidth="60" android:viewportHeight="90">
+    <path android:fillColor="#2F5D62" android:pathData="M4,0h52a4,4 0,0 1,4 4v82a4,4 0,0 1,-4 4h-52a4,4 0,0 1,-4 -4v-82a4,4 0,0 1,4 -4z" />
+    <path android:fillColor="#59FFFDF8" android:pathData="M6,12h48v1h-48z M6,76h48v1h-48z" />
+    <path android:fillColor="#FFFFFDF8" android:pathData="M6,18h40v4h-40z M6,25h30v4h-30z" />
+</vector>

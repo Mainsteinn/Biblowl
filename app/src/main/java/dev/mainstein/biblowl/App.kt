@@ -29,6 +29,7 @@ class App : Application() {
         Lang.apply(store.settings.value.language)
         store.onChange = { if (sync.enabled) Sync.schedule(this) }
         if (sync.enabled) Sync.schedulePeriodic(this)
+        dev.mainstein.biblowl.widget.HomeScreen.watch(this)
     }
 
     companion object {

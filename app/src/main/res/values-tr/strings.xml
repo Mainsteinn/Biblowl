@@ -1,3 +1,5 @@
 <resources>
     <string name="open_with">Biblowl\'a ekle</string>
+    <string name="widget_name">Okumaya devam</string>
+    <string name="widget_description">Okuduğun kitabı kaldığın yerden açar.</string>
 </resources>
