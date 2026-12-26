@@ -1,5 +1,8 @@
 package dev.mainstein.biblowl.data
 
+import androidx.core.graphics.withTranslation
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -156,7 +159,7 @@ class Importer(private val context: Context, private val store: Store, private v
     }
 
     fun saveCover(id: String, bmp: Bitmap) {
-        val scaled = if (bmp.width > 600) Bitmap.createScaledBitmap(bmp, 600, (bmp.height * 600f / bmp.width).toInt().coerceAtLeast(1), true) else bmp
+        val scaled = if (bmp.width > 600) bmp.scale(600, (bmp.height * 600f / bmp.width).toInt().coerceAtLeast(1)) else bmp
         FileOutputStream(store.coverFile(id)).use { scaled.compress(Bitmap.CompressFormat.JPEG, 85, it) }
     }
 
@@ -261,7 +264,7 @@ class Importer(private val context: Context, private val store: Store, private v
         /** A typographic cover in the app's paper style for books that bring none. */
         fun generatedCover(title: String, author: String, id: String): Bitmap {
             val w = 600; val h = 900
-            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val bmp = createBitmap(w, h)
             val c = Canvas(bmp)
             val bg = palette[(id.hashCode() and 0x7FFFFFFF) % palette.size]
             c.drawColor(bg)
@@ -272,11 +275,11 @@ class Importer(private val context: Context, private val store: Store, private v
             val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = paper; textSize = 58f; typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD) }
             val layout = StaticLayout.Builder.obtain(title.take(120), 0, title.take(120).length, tp, w - 120)
                 .setAlignment(Layout.Alignment.ALIGN_NORMAL).setLineSpacing(0f, 1.08f).setMaxLines(7).build()
-            c.save(); c.translate(60f, 170f); layout.draw(c); c.restore()
+            c.withTranslation(60f, 170f) { layout.draw(this) }
             if (author.isNotBlank()) {
                 val ap = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = paper; alpha = 220; textSize = 32f; typeface = Typeface.SANS_SERIF }
                 val al = StaticLayout.Builder.obtain(author, 0, author.length, ap, w - 120).setMaxLines(2).build()
-                c.save(); c.translate(60f, h - 120f); al.draw(c); c.restore()
+                c.withTranslation(60f, h - 120f) { al.draw(this) }
             }
             return bmp
         }

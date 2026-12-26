@@ -91,7 +91,7 @@ object Catalogs {
     fun remove(c: android.content.Context, e: Entry) {
         if (defaults.any { it.url == e.url }) {
             val p = c.getSharedPreferences("catalogs", 0)
-            p.edit().putStringSet("hidden", hidden(c) + e.url).apply()
+            p.edit { putStringSet("hidden", hidden(c) + e.url) }
         } else removeCustom(c, e.url)
     }
 
@@ -100,13 +100,13 @@ object Catalogs {
 
     fun addCustom(c: android.content.Context, name: String, url: String) {
         val p = c.getSharedPreferences("catalogs", 0)
-        if (defaults.any { it.url == url }) { p.edit().putStringSet("hidden", hidden(c) - url).apply(); return }
-        p.edit().putStringSet("urls", p.getStringSet("urls", emptySet()).orEmpty() + "$name\u0001$url").apply()
+        if (defaults.any { it.url == url }) { p.edit { putStringSet("hidden", hidden(c) - url) }; return }
+        p.edit { putStringSet("urls", p.getStringSet("urls", emptySet()).orEmpty() + "$name\u0001$url") }
     }
 
     fun removeCustom(c: android.content.Context, url: String) {
         val p = c.getSharedPreferences("catalogs", 0)
-        p.edit().putStringSet("urls", p.getStringSet("urls", emptySet()).orEmpty().filterNot { it.endsWith("\u0001$url") }.toSet()).apply()
+        p.edit { putStringSet("urls", p.getStringSet("urls", emptySet()).orEmpty().filterNot { it.endsWith("\u0001$url") }.toSet()) }
     }
 
     suspend fun load(url: String): Feed = withContext(Dispatchers.IO) {

@@ -1,5 +1,6 @@
 package dev.mainstein.biblowl.sandbox
 
+import androidx.core.graphics.createBitmap
 import android.app.Service
 import android.content.Intent
 import android.graphics.Bitmap
@@ -46,7 +47,7 @@ class SandboxService : Service() {
             val d = doc(id)
             if (page !in 0 until d.pageCount) return null
             if (width !in 1..MAX_SIDE || height !in 1..MAX_SIDE || width.toLong() * height > MAX_PIXELS) return null
-            val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            val bmp = createBitmap(width, height)
             if (d.render(page, bmp)) bmp else { bmp.recycle(); null }
         }
 

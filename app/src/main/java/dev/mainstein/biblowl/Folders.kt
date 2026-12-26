@@ -1,5 +1,6 @@
 package dev.mainstein.biblowl
 
+import androidx.core.content.edit
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -11,10 +12,10 @@ object Folders {
 
     fun list(c: Context): List<Uri> = prefs(c).getStringSet("trees", emptySet()).orEmpty().map(Uri::parse)
 
-    fun add(c: Context, uri: Uri) = prefs(c).edit().putStringSet("trees", list(c).map { it.toString() }.toSet() + uri.toString()).apply()
+    fun add(c: Context, uri: Uri) = prefs(c).edit { putStringSet("trees", list(c).map { it.toString() }.toSet() + uri.toString()) }
 
     fun remove(c: Context, uri: Uri) {
-        prefs(c).edit().putStringSet("trees", list(c).map { it.toString() }.toSet() - uri.toString()).apply()
+        prefs(c).edit { putStringSet("trees", list(c).map { it.toString() }.toSet() - uri.toString()) }
         runCatching { c.contentResolver.releasePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
     }
 
@@ -36,7 +37,7 @@ object Folders {
                 seen += key
             }
         }
-        prefs(c).edit().putStringSet("seen", seen).apply()
+        prefs(c).edit { putStringSet("seen", seen) }
         return added
     }
 

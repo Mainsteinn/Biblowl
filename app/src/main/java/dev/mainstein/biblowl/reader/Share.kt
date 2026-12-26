@@ -1,5 +1,8 @@
 package dev.mainstein.biblowl.reader
 
+import androidx.core.graphics.withTranslation
+import androidx.core.graphics.createBitmap
+import androidx.core.net.toUri
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -35,7 +38,7 @@ object Share {
             Intent("colordict.intent.action.SEARCH").putExtra("EXTRA_QUERY", w),
             Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain")
                 .putExtra(Intent.EXTRA_PROCESS_TEXT, w).putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, true),
-            Intent(Intent.ACTION_VIEW, Uri.parse("https://duckduckgo.com/?q=" + Uri.encode("define $w"))),
+            Intent(Intent.ACTION_VIEW, ("https://duckduckgo.com/?q=" + Uri.encode("define $w")).toUri()),
         )
         launchFirst(context, attempts)
     }
@@ -47,7 +50,7 @@ object Share {
                 .putExtra(Intent.EXTRA_PROCESS_TEXT, t).putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, true),
             Intent(Intent.ACTION_SEND).setType("text/plain").setPackage("com.google.android.apps.translate")
                 .putExtra(Intent.EXTRA_TEXT, t),
-            Intent(Intent.ACTION_VIEW, Uri.parse("https://translate.google.com/?sl=auto&op=translate&text=" + Uri.encode(t))),
+            Intent(Intent.ACTION_VIEW, ("https://translate.google.com/?sl=auto&op=translate&text=" + Uri.encode(t)).toUri()),
         )
         launchFirst(context, attempts)
     }
@@ -116,18 +119,18 @@ object Share {
 
         val markH = 150f
         val h = (pad + markH + ql.height + 72f + tl.height + (if (author.isBlank()) 0f else 56f) + 60f + pad).toInt()
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(w, h)
         val c = Canvas(bmp)
         c.drawColor(bg)
         val mp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = accent; textSize = 220f; typeface = Typeface.create(display, Typeface.BOLD) }
         c.drawText("“", pad - 10f, pad + 170f, mp)
         var y = pad + markH
-        c.save(); c.translate(pad, y); ql.draw(c); c.restore()
+        c.withTranslation(pad, y) { ql.draw(this) }
         y += ql.height + 48f
         val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent }
         c.drawRoundRect(RectF(pad, y, pad + 72f, y + 6f), 3f, 3f, line)
         y += 24f
-        c.save(); c.translate(pad, y); tl.draw(c); c.restore()
+        c.withTranslation(pad, y) { tl.draw(this) }
         y += tl.height
         if (author.isNotBlank()) {
             y += 48f
