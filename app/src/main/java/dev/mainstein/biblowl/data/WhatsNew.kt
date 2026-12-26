@@ -2,13 +2,23 @@ package dev.mainstein.biblowl.data
 
 import android.content.Context
 import androidx.core.content.edit
+import dev.mainstein.biblowl.French
+import dev.mainstein.biblowl.German
 import dev.mainstein.biblowl.Lang
 import dev.mainstein.biblowl.Turkish
 
 /** What each release changed, newest first, in the words a reader would use. Every version needs an entry. */
 object WhatsNew {
-    class Release(val code: Int, val name: String, val en: List<String>, val tr: List<String>) {
-        fun items(): List<String> = if (Lang.current === Turkish) tr else en
+    class Release(
+        val code: Int, val name: String,
+        val en: List<String>, val tr: List<String>, val de: List<String>, val fr: List<String>,
+    ) {
+        fun items(): List<String> = when (Lang.current) {
+            Turkish -> tr
+            German -> de
+            French -> fr
+            else -> en
+        }
     }
 
     val releases = listOf(
@@ -27,6 +37,20 @@ object WhatsNew {
                 "Biblowl beklenmedik şekilde kapanırsa kopyalayabileceğin bir rapor gösteriyor. Rapor kendiliğinden telefonundan çıkmaz.",
                 "Duvar kâğıdından renkler (Android 12 ve sonrası): Ayarlar › Görünüm.",
                 "Ayarlar › Hakkında: yenilikler, lisanslar, güncelleme denetimi ve sorun bildirme.",
+            ),
+            de = listOf(
+                "Beschädigte oder ungewöhnliche MOBI-, AZW3- und FB2-Dateien lassen die App nicht mehr hängen oder schließen; Biblowl sagt, warum ein Buch nicht hinzugefügt werden konnte.",
+                "Probleme bei Anmeldung, Synchronisierung und Download werden in einfachen Worten erklärt.",
+                "Falls Biblowl unerwartet beendet wird, zeigt es einen Bericht, den du kopieren kannst. Er verlässt dein Telefon nie von selbst.",
+                "Farben vom Hintergrundbild (ab Android 12) unter Einstellungen › Darstellung.",
+                "Einstellungen › Über: Neuigkeiten, Lizenzen, Nach Updates suchen und Problem melden.",
+            ),
+            fr = listOf(
+                "Les fichiers MOBI, AZW3 et FB2 endommagés ou inhabituels ne figent ni ne ferment plus l’appli ; Biblowl explique pourquoi un livre n’a pas pu être ajouté.",
+                "Les problèmes de connexion, de synchronisation et de téléchargement sont expliqués simplement.",
+                "Si Biblowl se ferme de façon inattendue, il affiche un rapport que vous pouvez copier. Il ne quitte jamais votre téléphone de lui-même.",
+                "Couleurs du fond d’écran (Android 12 et plus) dans Réglages › Apparence.",
+                "Réglages › À propos : nouveautés, licences, recherche de mises à jour et signalement d’un problème.",
             ),
         ),
     )

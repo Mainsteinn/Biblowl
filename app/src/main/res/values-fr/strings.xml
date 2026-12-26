@@ -1,0 +1,5 @@
+<resources>
+    <string name="open_with">Ajouter à Biblowl</string>
+    <string name="widget_name">Reprendre la lecture</string>
+    <string name="widget_description">Ouvre votre livre en cours là où vous vous êtes arrêté.</string>
+</resources>

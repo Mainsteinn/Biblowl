@@ -321,6 +321,7 @@ object Turkish : Strings() {
     override val unknownAuthor = "Bilinmeyen yazar"
     override val noSeries = "Seri dışı"
     override val addBooks = "Kitap ekle"
+    override val addHint = "EPUB, PDF, MOBI, AZW3, FB2, DJVU, CBZ, CBR, DOCX, RTF, TXT ve HTML"
     override val addFiles = "Dosya seç"
     override val addFilesSub = "Cihazdan veya buluttan bir ya da birden fazla kitap seç"
     override val addFolder = "Klasörü izle"
@@ -548,6 +549,8 @@ object Turkish : Strings() {
 
 object Lang {
     private val english = Strings()
+    /** Interface languages besides English, by language code. */
+    private val others: Map<String, Strings> = mapOf("tr" to Turkish, "de" to German, "fr" to French)
     // The device's language when the app started; Locale.setDefault below changes the default afterwards.
     @Suppress("ConstantLocale")
     private val systemLocale: Locale = Locale.getDefault()
@@ -555,9 +558,9 @@ object Lang {
         private set
 
     fun pick(setting: String): Strings = when (setting) {
-        "tr" -> Turkish
         "en" -> english
-        else -> if (systemLocale.language == "tr") Turkish else english
+        in others -> others.getValue(setting)
+        else -> others[systemLocale.language] ?: english
     }
 
     /** Locale for dates and day names: follows the chosen interface language. */
@@ -570,6 +573,7 @@ object Lang {
         // Dates and day names follow the chosen interface language.
         locale = when (setting) {
             "tr" -> Locale.forLanguageTag("tr-TR")
+            "de", "fr" -> if (systemLocale.language == setting) systemLocale else Locale.forLanguageTag(if (setting == "de") "de-DE" else "fr-FR")
             "en" -> if (systemLocale.language == "en") systemLocale else Locale.US
             else -> systemLocale
         }

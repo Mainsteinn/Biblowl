@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -65,7 +66,9 @@ fun FloatingNav(tabs: List<Pair<String, ImageVector>>, selected: Int, modifier: 
                     if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, label = "tabText",
                 )
                 Row(
-                    Modifier.clip(RoundedCornerShape(50)).background(bg)
+                    // The open tab takes what room is left, so a long name in a small phone shrinks instead of being cut.
+                    (if (active) Modifier.weight(1f, fill = false) else Modifier)
+                        .clip(RoundedCornerShape(50)).background(bg)
                         .selectable(active, role = Role.Tab) { onSelect(i) }
                         .semantics { contentDescription = label }
                         .height(48.dp).padding(horizontal = 16.dp),
@@ -76,7 +79,11 @@ fun FloatingNav(tabs: List<Pair<String, ImageVector>>, selected: Int, modifier: 
                         Row {
                             Spacer(Modifier.width(8.dp))
                             // Already the tab's name; read once.
-                            Text(label, Modifier.clearAndSetSemantics {}, color = fg, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
+                            Text(
+                                label, Modifier.clearAndSetSemantics {}, color = fg, fontWeight = FontWeight.SemiBold,
+                                maxLines = 1, softWrap = false,
+                                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp, stepSize = 0.5.sp),
+                            )
                         }
                     }
                 }

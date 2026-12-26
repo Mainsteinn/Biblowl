@@ -29,7 +29,7 @@
 | **Your shelf** | Covers for every book with reading progress, series, authors, collections, favorites and reading status. Select several books to edit them together. Grid or list. |
 | **Reading your way** | Literata and other fonts, size, spacing, margins, justification, publisher styles, hyphenation. Light, sepia, dark and true black themes. Pages or scrolling, two pages on tablets and foldables. |
 | **Notes that last** | Highlight, underline or strike in five colours, add notes and bookmarks, search the book, export everything to Markdown or text. |
-| **Your language** | English and Turkish interface, following the device or chosen in settings. |
+| **Your language** | English, Turkish, German and French interface, following the device or chosen in settings. |
 | **Comfort** | Volume-key and tap page turns, brightness on the left edge, blue light filter, auto-scroll, keep-screen-on. |
 | **Listen** | Read aloud with the voices on your phone, speed control and a sleep timer. |
 | **Look things up** | Dictionary and translation on selected text, and quote cards to share. |

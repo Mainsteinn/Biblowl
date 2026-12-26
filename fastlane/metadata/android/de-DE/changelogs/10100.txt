@@ -1,0 +1,5 @@
+• Beschädigte MOBI-, AZW3- und FB2-Dateien lassen die App nicht mehr hängen oder schließen
+• Probleme bei Anmeldung, Synchronisierung und Download in einfachen Worten
+• Nach einem Absturz ein Bericht zum Kopieren; nichts wird von selbst gesendet
+• Farben vom Hintergrundbild (ab Android 12)
+• Über: Neuigkeiten, Lizenzen, Updates, Problem melden

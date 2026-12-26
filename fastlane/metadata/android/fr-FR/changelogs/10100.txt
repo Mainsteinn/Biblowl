@@ -1,0 +1,5 @@
+• Les fichiers MOBI, AZW3 et FB2 endommagés ne figent ni ne ferment plus l’appli
+• Problèmes de connexion, de synchronisation et de téléchargement expliqués simplement
+• Après un plantage, un rapport à copier ; rien n’est envoyé de lui-même
+• Couleurs du fond d’écran (Android 12 et plus)
+• À propos : nouveautés, licences, mises à jour, signaler un problème

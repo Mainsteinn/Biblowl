@@ -31,14 +31,14 @@ class NoticesTest {
         assertEquals(BuildConfig.VERSION_NAME, first.name)
         WhatsNew.releases.zipWithNext { a, b -> assertTrue("newest first", a.code > b.code) }
         for (r in WhatsNew.releases) {
-            assertEquals("${r.name}: English and Turkish say the same number of things", r.en.size, r.tr.size)
-            assertTrue(r.en.all { it.length in 10..240 } && r.tr.all { it.length in 10..240 })
+            for (other in listOf(r.tr, r.de, r.fr)) assertEquals("${r.name}: every language says the same number of things", r.en.size, other.size)
+            assertTrue(listOf(r.en, r.tr, r.de, r.fr).flatten().all { it.length in 10..240 })
         }
     }
 
     @Test fun storeTextsForThisVersion() {
         val root = generateSequence(java.io.File("").absoluteFile) { it.parentFile }.first { java.io.File(it, "fastlane").isDirectory }
-        for (lang in listOf("en-US", "tr-TR")) {
+        for (lang in listOf("en-US", "tr-TR", "de-DE", "fr-FR")) {
             val f = java.io.File(root, "fastlane/metadata/android/$lang/changelogs/${BuildConfig.VERSION_CODE}.txt")
             assertTrue("missing $f", f.isFile)
             assertTrue("$f is longer than 500 characters", f.readText().trim().length <= 500)

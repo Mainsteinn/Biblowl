@@ -1,0 +1,9 @@
+<p>Biblowl ist ein ruhiger, privater Reader für jedes Buch, das du besitzt. Keine Werbung, kein Tracking, kein Konto nötig.</p>
+<p><b>Alle gängigen Formate</b><br>EPUB, PDF, DjVu, CBZ und CBR öffnen sich direkt. MOBI, AZW3, FB2, DOCX, RTF, TXT und HTML werden beim Hinzufügen zu sauberen EPUBs.</p>
+<p><b>Dein Regal</b><br>Cover mit Lesefortschritt, Reihen, Autoren, Sammlungen, Favoriten und Lesestatus. Raster oder Liste, und mehrere Bücher auf einmal bearbeiten.</p>
+<p><b>Lesen, wie du willst</b><br>Literata und andere Schriften, Größe, Abstände, Ränder und Silbentrennung. Helle, Sepia-, dunkle und tiefschwarze Designs. Seiten oder Scrollen, zwei Seiten auf Tablets und Foldables.</p>
+<p><b>Notizen, die bleiben</b><br>Markierungen in fünf Farben, Notizen, Lesezeichen, Suche und Export als Markdown oder Text.</p>
+<p><b>Vorlesen und nachschlagen</b><br>Vorlesen mit den Stimmen deines Telefons und Sleep-Timer. Wörterbuch, Übersetzung und Zitatkarten für markierten Text.</p>
+<p><b>Kostenlose Bücher</b><br>Stöbere im Project Gutenberg oder in jedem OPDS-Katalog.</p>
+<p><b>Sicher mit jeder Datei</b><br>Buchseiten können keine Skripte ausführen und nicht ins Internet. PDF- und DjVu-Dateien öffnen sich in einem abgeschotteten Prozess ohne Berechtigungen. Die Synchronisierung ist freiwillig und geht nur in dein eigenes Google Drive.</p>
+<p>Deutsch, Englisch, Französisch und Türkisch. Quelloffen unter GPL-3.0-or-later.</p>

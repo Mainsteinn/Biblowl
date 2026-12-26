@@ -34,14 +34,19 @@ class HomeScreenTest {
         progress = progress, lastReadAt = read, addedAt = now - 86_400_000L, updatedAt = now,
     )
 
-    private fun widget(): View {
+    /**
+     * The provider fills the widget in the background, as on a phone. Wait for the expected title rather than
+     * updating it again from here: the test widget manager is not safe to touch from two threads at once.
+     */
+    private fun widget(expected: String, description: String? = null): View {
         val shadow = shadowOf(AppWidgetManager.getInstance(app))
         val id = shadow.createWidget(ContinueWidget::class.java, R.layout.widget_continue)
-        // The provider fills the widget in the background, as on a phone; wait for it rather than race it.
-        val title = { shadow.getViewFor(id).findViewById<TextView>(R.id.widget_title).text }
-        val until = System.currentTimeMillis() + 5_000
-        while (title().isNullOrEmpty() && System.currentTimeMillis() < until) Thread.sleep(20)
-        HomeScreen.updateWidgets(app)
+        fun done(v: View) = v.findViewById<TextView>(R.id.widget_title).text?.toString() == expected &&
+            (description == null || v.findViewById<View>(R.id.widget_root).contentDescription == description)
+        val until = System.currentTimeMillis() + 10_000
+        while (!done(shadow.getViewFor(id)) && System.currentTimeMillis() < until) Thread.sleep(20)
+        // A later update from the library watcher may still be applying; let it finish.
+        Thread.sleep(1_500)
         return shadow.getViewFor(id)
     }
 
@@ -49,7 +54,7 @@ class HomeScreenTest {
         app.store.putBook(book(1, "Older", now - 5_000))
         app.store.putBook(book(2, "Dracula", now - 1_000, progress = 0.63))
         app.store.putBook(book(3, "Finished", now, status = Book.STATUS_FINISHED, progress = 1.0))
-        val v = widget()
+        val v = widget("Dracula", "${S.continueReading}: Dracula, 63%")
         assertEquals("Dracula", v.findViewById<TextView>(R.id.widget_title).text.toString())
         assertEquals("Author 2", v.findViewById<TextView>(R.id.widget_author).text.toString())
         assertEquals(63, v.findViewById<ProgressBar>(R.id.widget_progress).progress)
@@ -58,7 +63,7 @@ class HomeScreenTest {
     }
 
     @Test fun widgetWithNothingInProgressOpensTheLibrary() {
-        val v = widget()
+        val v = widget(S.widgetEmpty)
         assertEquals(S.widgetEmpty, v.findViewById<TextView>(R.id.widget_title).text.toString())
         assertEquals(View.GONE, v.findViewById<View>(R.id.widget_progress_row).visibility)
     }

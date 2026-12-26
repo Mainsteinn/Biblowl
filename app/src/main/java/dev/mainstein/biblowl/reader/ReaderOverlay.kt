@@ -21,6 +21,7 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -584,21 +585,21 @@ private fun DisplaySheet(a: ReaderActivity, s: ReaderSettings) {
                     a.updateSettings { it.copy(margins = (it.margins + 0.25).coerceAtMost(4.0)) }
                 }
                 Label(S.alignment)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(s.align != "justify", { a.updateSettings { it.copy(align = "start") } }, { Text(S.alignStart) })
                     FilterChip(s.align == "justify", { a.updateSettings { it.copy(align = "justify") } }, { Text(S.alignJustify) })
                 }
             }
             if (pages) {
                 Label(S.layout)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(!s.scroll, { a.updateSettings { it.copy(scroll = false) } }, { Text(S.paginated) })
                     FilterChip(s.scroll, { a.updateSettings { it.copy(scroll = true) } }, { Text(S.scrolling) })
                 }
             }
             if (epub) {
                 Label(S.twoPages)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("auto" to S.auto, "on" to S.on, "off" to S.off).forEach { (k, label) ->
                         FilterChip(s.twoPages == k, { a.updateSettings { it.copy(twoPages = k) } }, { Text(label) })
                     }
@@ -672,7 +673,7 @@ private fun AnnotationSheet(a: ReaderActivity, m: Annotation) {
                     Text(m.text, maxLines = 6, overflow = TextOverflow.Ellipsis, fontStyle = FontStyle.Italic)
                 }
             }
-            Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(Annotation.HIGHLIGHT to S.highlight, Annotation.UNDERLINE to S.underline, Annotation.STRIKE to S.strike).forEach { (k, label) ->
                     FilterChip(kind == k, { kind = k }, { Text(label) })
                 }

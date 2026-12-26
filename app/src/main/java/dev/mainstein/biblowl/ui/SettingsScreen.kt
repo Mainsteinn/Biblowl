@@ -5,6 +5,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -86,7 +87,7 @@ fun SettingsScreen(host: MainActivity) {
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button({ host.syncNow() }, enabled = !syncing) { Icon(Icons.Sync, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(S.syncNow) }
                     if (sync.lastError.isNotEmpty()) OutlinedButton({ host.connectDrive() }) { Text(S.signInAgain) }
                     OutlinedButton({ app.sync.disconnect() }) { Text(S.disconnect) }
@@ -99,7 +100,7 @@ fun SettingsScreen(host: MainActivity) {
         Section(S.backupSection) { BackupSection(host) }
 
         Section(S.appearance) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("system" to S.themeSystem, "light" to S.themeLight, "dark" to S.themeDark).forEach { (k, l) ->
                     FilterChip(settings.appTheme == k, { store.updateSettings { it.copy(appTheme = k) } }, label = { Text(l) })
                 }
@@ -116,8 +117,9 @@ fun SettingsScreen(host: MainActivity) {
         }
 
         Section(S.language) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("system" to S.languageSystem, "tr" to "Türkçe", "en" to "English").forEach { (k, l) ->
+            // Each language is written in its own language, so it can be found from any of them.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("system" to S.languageSystem, "tr" to "Türkçe", "en" to "English", "de" to "Deutsch", "fr" to "Français").forEach { (k, l) ->
                     FilterChip(settings.language == k, { store.updateSettings { it.copy(language = k) } }, label = { Text(l) })
                 }
             }
@@ -128,7 +130,7 @@ fun SettingsScreen(host: MainActivity) {
             Toggle(S.readOnly, settings.readOnly) { v -> store.updateSettings { it.copy(readOnly = v) } }
             Toggle(S.keepScreenOn, settings.keepScreenOn) { v -> store.updateSettings { it.copy(keepScreenOn = v) } }
             Text(S.tapZones, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
                 listOf("edges" to S.tapEdges, "all" to S.tapAll, "off" to S.tapOff).forEach { (k, l) ->
                     FilterChip(settings.tapZones == k, { store.updateSettings { it.copy(tapZones = k) } }, label = { Text(l) })
                 }
@@ -143,7 +145,7 @@ fun SettingsScreen(host: MainActivity) {
                 Text(f.lastPathSegment?.substringAfter(':')?.ifEmpty { "/" } ?: f.toString(), Modifier.weight(1f), maxLines = 1)
                 IconButton({ Folders.remove(host, f); folders = Folders.list(host) }) { Icon(Icons.Close, S.remove) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 8.dp)) {
                 OutlinedButton({ host.addFolder() }) { Text(S.addFolder) }
                 if (folders.isNotEmpty()) OutlinedButton({ host.scanFolders() }) { Text(S.scanNow) }
             }

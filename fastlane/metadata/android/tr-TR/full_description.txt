@@ -6,4 +6,4 @@
 <p><b>Dinle ve anlamına bak</b><br>Telefonundaki seslerle sesli okuma ve uyku zamanlayıcısı. Seçili metinde sözlük, çeviri ve alıntı kartları.</p>
 <p><b>Ücretsiz kitaplar</b><br>Project Gutenberg'e ya da herhangi bir OPDS kataloğuna göz at.</p>
 <p><b>Her dosyaya karşı güvenli</b><br>Kitap sayfaları komut çalıştıramaz ve internete erişemez; PDF ve DjVu dosyaları izinsiz, yalıtılmış bir süreçte açılır. Eşitleme isteğe bağlıdır ve yalnızca kendi Google Drive'ına gider.</p>
-<p>Türkçe ve İngilizce. GPL-3.0-or-later lisanslı açık kaynak.</p>
+<p>Türkçe, İngilizce, Almanca ve Fransızca. GPL-3.0-or-later lisanslı açık kaynak.</p>

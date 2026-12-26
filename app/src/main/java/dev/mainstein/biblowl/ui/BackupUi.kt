@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -145,7 +146,7 @@ fun BackupSection(host: MainActivity) {
     var choosing by rememberSaveable { mutableStateOf(false) }
     Text(S.backupSub, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (last > 0) Text(S.lastBackup(Backups.date(last)), fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 8.dp)) {
         OutlinedButton({ choosing = true }) { Text(S.backUp) }
         OutlinedButton({ host.pickBackup() }) { Text(S.restore) }
     }

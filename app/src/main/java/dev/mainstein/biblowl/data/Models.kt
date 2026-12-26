@@ -124,7 +124,7 @@ data class ReaderSettings(
     val appTheme: String = "system",
     /** Material You: take the interface colours from the wallpaper (Android 12+). */
     val dynamicColor: Boolean = false,
-    /** "system", "tr" or "en". */
+    /** "system", "en", "tr", "de" or "fr". */
     val language: String = "system",
     val shelfView: String = "grid",
     val shelfSort: String = "recent",

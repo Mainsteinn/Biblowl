@@ -29,20 +29,33 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w360dp-h5000dp-mdpi")
-class EveryScreenTest {
+class EveryScreenTest : ScreenRules("tr", 1.5f)
+
+/** German has the longest words; a small phone is where they would be cut. */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w320dp-h5000dp-mdpi")
+class EveryScreenGermanTest : ScreenRules("de", 1.3f)
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w320dp-h5000dp-mdpi")
+class EveryScreenFrenchTest : ScreenRules("fr", 1.3f)
+
+abstract class ScreenRules(language: String, fontScale: Float) {
     private val locale = java.util.Locale.getDefault()
 
     init {
         ScreenshotTest.seed()
-        // Turkish by the app's own setting: a Turkish device locale would stay with Lang for the later tests.
-        androidx.test.core.app.ApplicationProvider.getApplicationContext<App>().store.updateSettings { it.copy(language = "tr") }
-        Lang.apply("tr")
-        RuntimeEnvironment.setFontScale(1.5f)
+        // The language by the app's own setting: a device locale would stay with Lang for the later tests.
+        androidx.test.core.app.ApplicationProvider.getApplicationContext<App>().store.updateSettings { it.copy(language = language) }
+        Lang.apply(language)
+        RuntimeEnvironment.setFontScale(fontScale)
     }
 
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
-    /** The Turkish locale must not leak into the tests that run after this one in the same sandbox. */
+    /** The chosen locale must not leak into the tests that run after this one in the same sandbox. */
     @org.junit.After fun restore() {
         java.util.Locale.setDefault(locale)
         RuntimeEnvironment.setFontScale(1f)
@@ -99,6 +112,22 @@ class EveryScreenTest {
     private fun cutText(n: SemanticsNode): String? {
         val text = n.config.getOrNull(SemanticsProperties.Text)?.joinToString("").orEmpty()
         val lines = mutableListOf<TextLayoutResult>().also { n.config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }
-        return text.takeIf { lines.any { l -> l.lineCount > 0 && l.isLineEllipsized(l.lineCount - 1) || l.didOverflowHeight } }
+        return text.takeIf { lines.any { l -> l.lineCount > 0 && l.isLineEllipsized(l.lineCount - 1) || l.didOverflowHeight || brokenWord(l) } || pushedOut(n) }
+    }
+
+    /** Text laid out wider than the room it is shown in, so its end is hidden, unless it sits in a row meant to scroll sideways. */
+    private fun pushedOut(n: SemanticsNode): Boolean {
+        val shown = n.boundsInRoot
+        if (shown.height <= 0f || n.size.width - shown.width <= 1f) return false
+        return generateSequence(n.parent) { it.parent }.none { SemanticsProperties.HorizontalScrollAxisRange in it.config }
+    }
+
+    /** A line that ends in the middle of a word: the box is too narrow for the word itself. */
+    private fun brokenWord(l: TextLayoutResult): Boolean {
+        val t = l.layoutInput.text.text
+        return (0 until l.lineCount - 1).any { i ->
+            val end = l.getLineEnd(i)
+            end in 1 until t.length && t[end - 1].isLetterOrDigit() && t[end].isLetterOrDigit()
+        }
     }
 }
