@@ -50,6 +50,8 @@ abstract class Monkey(private val nth: Int) {
     private fun run(seed: Int) {
         assumeTrue("Pass -Pmonkey=SEED to let it loose", this.seed > 0)
         val r = Random(seed)
+        // FileProvider keeps the first test's folders for good; each test here has folders of its own.
+        androidx.core.content.FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }.let { (it.get(null) as HashMap<*, *>).clear() }
         if (r.nextInt(3) != 0) ScreenshotTest.seed()
         val end = System.nanoTime() + SECONDS * 1_000_000_000L
         var steps = 0

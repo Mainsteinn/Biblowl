@@ -235,7 +235,7 @@ fun CatalogScreen(host: MainActivity) {
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(e.name, style = MaterialTheme.typography.titleMedium)
-                                Text(e.url.removePrefix("https://"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(e.url.removePrefix("https://"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
                             }
                             IconButton({ removing = e }) { Icon(Icons.Trash, S.remove) }
                         }

@@ -16,4 +16,11 @@ class LangTest {
         Lang.apply("en")
         assertEquals("Mon", DayOfWeek.MONDAY.getDisplayName(TextStyle.SHORT, Lang.locale))
     }
+
+    @Test fun everyHighlightColourHasAName() {
+        for (l in listOf("en", "tr")) {
+            Lang.apply(l)
+            assertEquals(l, dev.mainstein.biblowl.reader.Marks.colors.size, S.colorNames.size)
+        }
+    }
 }

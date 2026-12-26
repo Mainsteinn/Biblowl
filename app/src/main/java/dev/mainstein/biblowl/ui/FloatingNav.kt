@@ -1,5 +1,7 @@
 package dev.mainstein.biblowl.ui
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -64,7 +66,7 @@ fun FloatingNav(tabs: List<Pair<String, ImageVector>>, selected: Int, modifier: 
                 )
                 Row(
                     Modifier.clip(RoundedCornerShape(50)).background(bg)
-                        .clickable(role = Role.Tab) { onSelect(i) }
+                        .selectable(active, role = Role.Tab) { onSelect(i) }
                         .semantics { contentDescription = label }
                         .height(48.dp).padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -73,7 +75,8 @@ fun FloatingNav(tabs: List<Pair<String, ImageVector>>, selected: Int, modifier: 
                     AnimatedVisibility(active, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
                         Row {
                             Spacer(Modifier.width(8.dp))
-                            Text(label, color = fg, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
+                            // Already the tab's name; read once.
+                            Text(label, Modifier.clearAndSetSemantics {}, color = fg, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
                         }
                     }
                 }

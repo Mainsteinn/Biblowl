@@ -128,7 +128,7 @@ class ScreenshotTest {
     }
 
     companion object {
-        private val sample = listOf(
+        val sample = listOf(
             Triple("Pride and Prejudice", "Jane Austen", 0.42),
             Triple("Moby-Dick", "Herman Melville", 0.0),
             Triple("Frankenstein", "Mary Shelley", 1.0),

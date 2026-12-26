@@ -234,6 +234,8 @@ open class Strings {
     open val speed = "Speed"
     open val play = "Play"
     open val pause = "Pause"
+    /** Names of the highlight colours, in the order of Marks.colors. */
+    open val colorNames = listOf("Yellow", "Green", "Blue", "Pink", "Terracotta")
     open val next = "Next"
     open val previous = "Previous"
     open val sleepTimer = "Sleep timer"
@@ -502,6 +504,7 @@ object Turkish : Strings() {
     override val speed = "Hız"
     override val play = "Oynat"
     override val pause = "Duraklat"
+    override val colorNames = listOf("Sarı", "Yeşil", "Mavi", "Pembe", "Kiremit")
     override val next = "Sonraki"
     override val previous = "Önceki"
     override val sleepTimer = "Uyku zamanlayıcısı"

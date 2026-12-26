@@ -1,5 +1,11 @@
 package dev.mainstein.biblowl.reader
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -388,7 +394,7 @@ private fun TtsBar(a: ReaderActivity, s: ReaderSettings) {
 private fun AutoScrollBar(a: ReaderActivity, s: ReaderSettings) {
     val ui = a.ui
     FloatingBar {
-        IconButton({ ui.autoPaused = !ui.autoPaused }) { Icon(if (ui.autoPaused) Icons.Play else Icons.Pause, null) }
+        IconButton({ ui.autoPaused = !ui.autoPaused }) { Icon(if (ui.autoPaused) Icons.Play else Icons.Pause, if (ui.autoPaused) S.play else S.pause) }
         Text(S.speed, style = MaterialTheme.typography.labelLarge)
         TextButton({ a.updateSettings { it.copy(autoScrollSpeed = (it.autoScrollSpeed - 1).coerceAtLeast(1)) } }) { Text("−", fontSize = 20.sp) }
         Text("${s.autoScrollSpeed}", fontWeight = FontWeight.SemiBold)
@@ -542,12 +548,16 @@ private fun DisplaySheet(a: ReaderActivity, s: ReaderSettings) {
             Label(S.readingTheme)
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 listOf("light" to S.themeLight, "sepia" to S.themeSepia, "dark" to S.themeDark, "oled" to S.themeBlack).forEach { (k, label) ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        val sel = s.theme == k
+                    val sel = s.theme == k
+                    // One choice for a screen reader: the theme's name, and whether it is the one in use.
+                    Column(
+                        Modifier.clip(RoundedCornerShape(12.dp)).selectable(sel, role = Role.RadioButton) { a.updateSettings { it.copy(theme = k) } },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
                         Box(
                             Modifier.size(48.dp).clip(CircleShape).background(Color(a.themeBackground(k)))
                                 .border(if (sel) 3.dp else 1.dp, if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                                .clickable { a.updateSettings { it.copy(theme = k) } },
+                                .clearAndSetSemantics {},
                             contentAlignment = Alignment.Center,
                         ) { Text("Aa", color = if (k == "light" || k == "sepia") Color(0xFF1E1B16) else Color(0xFFE9E1D3), fontWeight = FontWeight.SemiBold) }
                         Text(label, style = MaterialTheme.typography.labelSmall)
@@ -636,9 +646,9 @@ private fun Stepper(label: String, value: String, minus: () -> Unit, plus: () ->
 
 @Composable
 private fun SwitchRow(label: String, value: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable { onChange(!value) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().toggleable(value, role = Role.Switch, onValueChange = onChange).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f))
-        Switch(value, onChange)
+        Switch(value, null)
     }
 }
 
@@ -667,13 +677,17 @@ private fun AnnotationSheet(a: ReaderActivity, m: Annotation) {
                     FilterChip(kind == k, { kind = k }, { Text(label) })
                 }
             }
-            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Marks.colors.forEach { c ->
+            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+                Marks.colors.forEachIndexed { i, c ->
+                    // A finger-sized target around each swatch, named for a screen reader.
                     Box(
-                        Modifier.size(34.dp).clip(CircleShape).background(Color(c))
-                            .border(if (c == color) 3.dp else 0.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                            .clickable { color = c },
-                    )
+                        Modifier.size(48.dp).clip(CircleShape)
+                            .selectable(c == color, role = Role.RadioButton) { color = c }
+                            .semantics { contentDescription = S.colorNames.getOrElse(i) { "" } },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(Modifier.size(34.dp).clip(CircleShape).background(Color(c)).border(if (c == color) 3.dp else 0.dp, MaterialTheme.colorScheme.onSurface, CircleShape))
+                    }
                 }
             }
             OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth().padding(top = 16.dp), placeholder = { Text(S.addNote) }, minLines = 2)

@@ -1,5 +1,6 @@
 package dev.mainstein.biblowl
 
+import dev.mainstein.biblowl.ui.tabMotion
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -221,11 +222,13 @@ class MainActivity : ComponentActivity() {
                     val navPad = pad.calculateBottomPadding() + if (wide) 0.dp else 82.dp
                     Box(Modifier.fillMaxSize().padding(top = pad.calculateTopPadding(), start = pad.calculateStartPadding(dir), end = pad.calculateEndPadding(dir))) {
                         androidx.compose.runtime.CompositionLocalProvider(dev.mainstein.biblowl.ui.LocalNavPad provides navPad) {
-                            when (tab) {
-                                0 -> LibraryScreen(this@MainActivity)
-                                1 -> CatalogScreen(this@MainActivity)
-                                2 -> StatsScreen()
-                                else -> SettingsScreen(this@MainActivity)
+                            androidx.compose.animation.AnimatedContent(tab, transitionSpec = { tabMotion() }, label = "tab") { shown ->
+                                when (shown) {
+                                    0 -> LibraryScreen(this@MainActivity)
+                                    1 -> CatalogScreen(this@MainActivity)
+                                    2 -> StatsScreen()
+                                    else -> SettingsScreen(this@MainActivity)
+                                }
                             }
                         }
                         if (!wide) dev.mainstein.biblowl.ui.FloatingNav(tabs, tab, Modifier.align(Alignment.BottomCenter)) { tab = it }

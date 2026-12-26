@@ -1,5 +1,7 @@
 package dev.mainstein.biblowl.ui
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -514,7 +516,8 @@ private fun BoxScope.AddMenu(open: Boolean, setOpen: (Boolean) -> Unit, host: Ma
     if (open || scrim > 0f) {
         Box(
             Modifier.fillMaxSize().background(Color.Black.copy(alpha = scrim))
-                .clickable(interactionSource = null, indication = null) { setOpen(false) },
+                .clickable(interactionSource = null, indication = null, onClickLabel = S.close) { setOpen(false) }
+                .semantics { contentDescription = S.close },
         )
     }
     if (open) androidx.activity.compose.BackHandler { setOpen(false) }

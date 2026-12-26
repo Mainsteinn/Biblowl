@@ -1,5 +1,7 @@
 package dev.mainstein.biblowl.ui
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -87,15 +89,23 @@ fun StatsScreen() {
         Card {
             Text(S.lastSevenDays, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth().height(140.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+            // Bars of a fixed height and labels that take what room the font size needs.
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
                 for (d in week) {
                     val v = days[d] ?: 0
-                    Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+                    val day = d.dayOfWeek.getDisplayName(TextStyle.SHORT, dev.mainstein.biblowl.Lang.locale)
+                    val full = d.dayOfWeek.getDisplayName(TextStyle.FULL, dev.mainstein.biblowl.Lang.locale)
+                    Column(
+                        Modifier.weight(1f).clearAndSetSemantics { contentDescription = "$full: ${StatsMath.minutes(v)} ${S.minutesShort}" },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
                         Text(if (v >= 60) "${v / 60}" else "", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Box(Modifier.fillMaxWidth().height((88f * v / weekMax).dp.coerceAtLeast(3.dp)).clip(RoundedCornerShape(4.dp))
-                            .background(if (d == today) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary.copy(alpha = 0.55f)))
+                        Box(Modifier.fillMaxWidth().height(88.dp), contentAlignment = Alignment.BottomCenter) {
+                            Box(Modifier.fillMaxWidth().height((88f * v / weekMax).dp.coerceAtLeast(3.dp)).clip(RoundedCornerShape(4.dp))
+                                .background(if (d == today) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary.copy(alpha = 0.55f)))
+                        }
                         Spacer(Modifier.height(4.dp))
-                        Text(d.dayOfWeek.getDisplayName(TextStyle.SHORT, dev.mainstein.biblowl.Lang.locale), fontSize = 10.sp)
+                        Text(day, fontSize = 10.sp, maxLines = 1, softWrap = false)
                     }
                 }
             }

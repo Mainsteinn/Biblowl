@@ -1,5 +1,7 @@
 package dev.mainstein.biblowl.ui
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -191,8 +193,12 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 
 @Composable
 fun Toggle(label: String, value: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    // One switch for a screen reader, named by its label, and the whole row answers a touch.
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).toggleable(value, role = Role.Switch, onValueChange = onChange).padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(label, Modifier.weight(1f), fontSize = 15.sp)
-        Switch(value, onChange)
+        Switch(value, null)
     }
 }
